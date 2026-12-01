@@ -1,0 +1,73 @@
+"""
+CiteGuard Configuration Management
+
+Loads environment variables from .env using pydantic-settings with safe defaults.
+Provides a cached get_settings() function for use across the application.
+"""
+
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """
+    Application configuration loaded from environment variables.
+
+    Safe defaults ensure the app can be imported in CI/tests without a valid
+    GROQ_API_KEY. Use require_groq_key() when an LLM call actually needs it.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+    # Groq API
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_judge_model: str = "openai/gpt-oss-120b"
+
+    # Local ONNX Embeddings (FastEmbed)
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+
+    # Retrieval & Semantic Cache
+    semantic_cache_threshold: float = 0.94
+    top_k_dense: int = 10
+    top_k_sparse: int = 10
+    top_n_rerank: int = 5
+    chunk_size: int = 800
+    chunk_overlap: int = 120
+
+    # Storage Paths
+    index_dir: str = "data/indexes"
+    cache_dir: str = "data/cache"
+    sample_docs_dir: str = "data/sample_docs"
+
+    # Stage 5 API Security
+    admin_api_key: str = "change_me_in_production"
+    allowed_origins: str = "http://localhost:8501"
+    app_env: str = "development"
+
+    def require_groq_key(self) -> str:
+        """
+        Raise ValueError if GROQ_API_KEY is not set.
+        Call this before making actual LLM API calls.
+        """
+        if not self.groq_api_key:
+            raise ValueError(
+                "GROQ_API_KEY is required but not set. "
+                "Please set it in your .env file or environment variables."
+            )
+        return self.groq_api_key
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """
+    Get cached Settings instance.
+
+    Uses functools.lru_cache to ensure a single Settings object
+    is used throughout the application lifetime.
+    """
+    return Settings()

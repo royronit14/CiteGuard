@@ -1,0 +1,35 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+
+# Secrets & local state
+.env
+.env.example
+.env.local
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated runtime indexes & uploads
+data/indexes/
+data/cache/
+data/uploads/
+
+# OS/IDE clutter
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*~
