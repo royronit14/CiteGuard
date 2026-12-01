@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
 
     # Retrieval & Semantic Cache
-    semantic_cache_threshold: float = 0.94
+    semantic_cache_threshold: float = 0.85
     top_k_dense: int = 10
     top_k_sparse: int = 10
     top_n_rerank: int = 5
