@@ -15,8 +15,8 @@ build/
 
 # Secrets & local state
 .env
-.env.example
 .env.local
+
 *.db
 *.sqlite
 *.sqlite3
@@ -33,3 +33,7 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+
+# Streamlit secrets
+.streamlit/secrets.toml

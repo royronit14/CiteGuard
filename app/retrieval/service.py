@@ -51,11 +51,12 @@ class RetrievalService:
 
         logger.info(f"Building index for {len(chunks)} chunks...")
 
-        # Build index
+        # Build index (sets corpus_hash on retriever)
         self.retriever.build_index(chunks)
+        self.corpus_hash = self.retriever.corpus_hash
         self._is_loaded = True
 
-        # Save index
+        # Save index (includes corpus_hash in metadata)
         if save_index:
             index_dir = Path(settings.index_dir)
             self.retriever.save(str(index_dir))

@@ -1,3 +1,4 @@
+
 """
 Semantic Cache: FAISS + SQLite persistent cache with corpus-scoped invalidation.
 

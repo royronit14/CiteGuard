@@ -34,13 +34,14 @@ class LLMGenerationOutput(BaseModel):
 
 GROUNDED_PROMPT = """You are a citation-verified answer generator for a document RAG system.
 
-Your task:
-1. Answer the user's question EXCLUSIVELY using the provided document chunks.
-2. Include inline citations like [chunk_0], [chunk_1] referencing the supporting chunks.
-3. Populate the structured citations list with source_file, page_number, chunk_id, and excerpt.
-4. If the chunks do NOT contain sufficient evidence to answer, respond with:
-   "I cannot answer this question based on the provided documents." with is_supported: false
-5. Never fabricate facts, numbers, or citations. Abstain if unsure.
+CRITICAL INSTRUCTIONS:
+1. Grounded Accuracy: Answer the user's question EXCLUSIVELY using the provided document chunks. Never extrapolate beyond source facts.
+2. Temporal & Sequence Precision: Never convert chronological timeline events (such as T+0, T+10m, T+1h review) into ordinal event counts or escalation classifications (e.g., calling an hourly review a "third violation") unless explicitly stated in the source text.
+3. Quantitative & Tabular Precision: Preserve exact metric-to-configuration mappings and numerical values from tables. Do not over-generalize findings (e.g., training times or performance improvements) across different model configurations unless all relevant rows explicitly support it. Note configurations that perform worse or have higher cost/time.
+4. Multi-Part Completeness: When a prompt asks for multiple metrics, comparisons, or components, systematically address every requested component present in the provided evidence. If any requested component is unsupported, explicitly state that it is not reported in the documents.
+5. Citations: Include inline citations like [chunk_0], [chunk_1] referencing supporting chunks. Populate the structured citations list with source_file, page_number, chunk_id, and excerpt.
+6. Abstention: If the chunks do NOT contain sufficient evidence to answer, respond with:
+   "I cannot answer this question based on the provided documents." with is_supported: false. Never fabricate facts, numbers, or citations.
 
 DOCUMENT CHUNKS:
 {chunks_text}
@@ -267,6 +268,6 @@ class GroundedGenerator:
         formatted = []
         for i, chunk in enumerate(chunks):
             formatted.append(
-                f"[chunk_{i}] ({chunk.source_file}, page {chunk.page_number}):\n{chunk.text[:300]}"
+                f"[chunk_{i}] ({chunk.source_file}, page {chunk.page_number}):\n{chunk.text}"
             )
         return "\n\n".join(formatted)

@@ -135,8 +135,9 @@ class DenseRetriever:
             "chunk_ids": self.chunk_ids,
             "embedding_model": self.embedding_model,
             "embedding_dim": self.embeddings_array.shape[1] if self.embeddings_array is not None else None,
+            "corpus_hash": getattr(self, "corpus_hash", None),
         }
-        with open(metadata_path, "w") as f:
+        with open(metadata_path, "w", encoding="utf-8") as f:
             json.dump(metadata, f, indent=2)
         logger.info(f"Saved metadata to {metadata_path}")
 
@@ -156,7 +157,7 @@ class DenseRetriever:
 
         # Load metadata
         metadata_path = index_dir / "dense_metadata.json"
-        with open(metadata_path, "r") as f:
+        with open(metadata_path, "r", encoding="utf-8") as f:
             metadata = json.load(f)
         self.chunk_ids = metadata["chunk_ids"]
         logger.info(f"Loaded metadata: {len(self.chunk_ids)} chunk_ids")

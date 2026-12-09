@@ -1,0 +1,31 @@
+[project]
+name = "citeguard"
+version = "1.0.0"
+description = "Citation-Verified Hybrid RAG & Semantic Cache Engine"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain-core>=0.3.0",
+    "langchain-groq>=0.2.0",
+    "langchain-community>=0.3.0",
+    "langchain-text-splitters>=0.3.0",
+    "fastembed>=0.4.0",
+    "faiss-cpu>=1.8.0",
+    "rank-bm25>=0.2.2",
+    "flashrank>=0.2.9",
+    "pymupdf>=1.24.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.1",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.9",
+    "slowapi>=0.1.9",
+    "streamlit>=1.38.0",
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

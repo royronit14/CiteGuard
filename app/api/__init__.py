@@ -1,0 +1,1 @@
+"""API package for CiteGuard FastAPI endpoints."""

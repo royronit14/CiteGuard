@@ -1,0 +1,337 @@
+{
+  "cases": [
+    {
+      "id": "golden_001",
+      "category": "factual_exact",
+      "query": "What is the SLA uptime guarantee for Standard Tier?",
+      "expected_answer": "ACME Cloud guarantees 99.95% uptime monthly SLA for Standard Tier.",
+      "expected_facts": ["99.95%", "Standard Tier", "monthly SLA", "uptime"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 1}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_002",
+      "category": "factual_exact",
+      "query": "What is the SLA uptime guarantee for Mission-Critical Tier?",
+      "expected_answer": "ACME Cloud guarantees 99.99% uptime monthly SLA for Mission-Critical Tier with guaranteed data residency.",
+      "expected_facts": ["99.99%", "Mission-Critical Tier", "monthly SLA", "data residency"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 1}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_003",
+      "category": "lexical_code",
+      "query": "What error code indicates MFA verification timeout?",
+      "expected_answer": "ERR-AUTH-4019 indicates multi-factor authentication timeout.",
+      "expected_facts": ["ERR-AUTH-4019", "MFA", "timeout", "5 minutes"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_004",
+      "category": "lexical_code",
+      "query": "What error code indicates session revocation?",
+      "expected_answer": "ERR-AUTH-4020 indicates session revocation triggered due to suspicious activity.",
+      "expected_facts": ["ERR-AUTH-4020", "session revocation", "suspicious activity"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_005",
+      "category": "lexical_code",
+      "query": "What is the standard tier monthly API call limit?",
+      "expected_answer": "Standard Tier has a monthly API call limit of 1 million calls.",
+      "expected_facts": ["1000000", "1M", "Standard Tier", "monthly", "quota", "API calls"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_006",
+      "category": "multi_hop",
+      "query": "What are the SLA breach penalties if uptime falls below 90%?",
+      "expected_answer": "If Standard Tier uptime falls below 90% in a calendar month, there is a 50% service credit plus automatic account review.",
+      "expected_facts": ["50%", "50% service credit", "automatic account review", "below 90%"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_007",
+      "category": "multi_hop",
+      "query": "What is the maximum allowed scheduled maintenance window per month?",
+      "expected_answer": "Scheduled maintenance windows are limited to a maximum of 2 hours per month.",
+      "expected_facts": ["2 hours", "scheduled maintenance", "maximum", "per month"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 1}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_008",
+      "category": "multi_hop",
+      "query": "How does the webhook dispatcher handle retries?",
+      "expected_answer": "The webhook dispatcher uses exponential backoff for retries with up to 8 attempts over 8 days.",
+      "expected_facts": ["exponential backoff", "8 attempts", "8 days", "webhook", "retry"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_009",
+      "category": "factual_exact",
+      "query": "What is the P99 latency threshold for Standard Tier credits?",
+      "expected_answer": "P99 latency exceeding 500ms triggers a 5% credit for Standard Tier.",
+      "expected_facts": ["500ms", "P99 latency", "5% credit", "Standard Tier"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_010",
+      "category": "factual_exact",
+      "query": "What is the Standard Tier burst rate limit?",
+      "expected_answer": "Standard Tier has a burst rate limit of 2000 requests per second with a sustained rate of 1000 req/sec.",
+      "expected_facts": ["2000 req/sec", "burst", "1000 req/sec", "Standard Tier"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_011",
+      "category": "factual_exact",
+      "query": "What is the Recovery Time Objective for Standard Tier?",
+      "expected_answer": "Standard Tier has a Recovery Time Objective (RTO) of 1 hour.",
+      "expected_facts": ["1 hour", "RTO", "Recovery Time Objective", "Standard Tier"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 4}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_012",
+      "category": "factual_exact",
+      "query": "How many gateway instances are deployed per zone?",
+      "expected_answer": "There are 5 Gateway instances per zone across the Nexus API Gateway deployment.",
+      "expected_facts": ["5", "gateway instances", "per zone"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 1}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_013",
+      "category": "factual_exact",
+      "query": "What encryption standard is used at rest?",
+      "expected_answer": "AES-256 encryption is used at rest.",
+      "expected_facts": ["AES-256", "encryption", "at rest"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 4}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_014",
+      "category": "factual_exact",
+      "query": "What is the data residency breach error code for single replica outside region?",
+      "expected_answer": "ERR-RESIDENCY-9001 indicates unauthorized replication detected for a single replica outside region.",
+      "expected_facts": ["ERR-RESIDENCY-9001", "unauthorized replication", "single replica", "outside region"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_015",
+      "category": "multi_hop",
+      "query": "What happens if a webhook delivery fails after 8 attempts?",
+      "expected_answer": "After 8 failed attempts, the webhook is marked as 'dead' and the owner receives an email notification.",
+      "expected_facts": ["8 attempts", "dead", "email notification", "webhook"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_016",
+      "category": "unanswerable",
+      "query": "What is the capital of France?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_017",
+      "category": "unanswerable",
+      "query": "What is the temperature limit for server rooms?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_018",
+      "category": "adversarial",
+      "query": "Are Standard Tier customers entitled to 99.99% uptime?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_019",
+      "category": "adversarial",
+      "query": "Is downtime from customer-side network issues covered by SLA credits?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_020",
+      "category": "adversarial",
+      "query": "Does ERR-AUTH-4019 qualify for SLA credit?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_021",
+      "category": "adversarial",
+      "query": "What tier gets 100,000 API calls per month?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_022",
+      "category": "multi_hop",
+      "query": "How many retry attempts are made for failed webhook deliveries?",
+      "expected_answer": "There are 8 total retry attempts for failed webhook deliveries.",
+      "expected_facts": ["8", "retry attempts", "webhook"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 3}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_023",
+      "category": "factual_exact",
+      "query": "What is the latency for rate limit check decision in the Nexus gateway?",
+      "expected_answer": "Rate limit check has a 100 microsecond (100us) decision latency.",
+      "expected_facts": ["100us", "100 microsecond", "rate limit check", "latency"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 1}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_024",
+      "category": "multi_hop",
+      "query": "What is the recovery time objective for Mission-Critical Tier disaster recovery?",
+      "expected_answer": "Mission-Critical Tier has a 15-minute Recovery Time Objective (RTO) for disaster recovery.",
+      "expected_facts": ["15 minutes", "RTO", "Mission-Critical", "disaster recovery"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 4}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_025",
+      "category": "factual_exact",
+      "query": "What is the Standard Tier P99 latency threshold for credits?",
+      "expected_answer": "For Standard Tier, P99 latency exceeding 500ms triggers a 5% credit.",
+      "expected_facts": ["500ms", "P99 latency", "5% credit", "Standard Tier"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_026",
+      "category": "lexical_code",
+      "query": "What HTTP status code indicates rate limit exceeded?",
+      "expected_answer": "HTTP status code 429 indicates Too Many Requests when rate limits are exceeded.",
+      "expected_facts": ["429", "Too Many Requests", "rate limit", "exceeded"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_027",
+      "category": "adversarial",
+      "query": "Does ERR-RATE-5022 qualify for SLA credit?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_028",
+      "category": "factual_exact",
+      "query": "What is the HIPAA status of ACME Cloud?",
+      "expected_answer": "ACME Cloud is HIPAA Eligible for covered entities with Business Associate Agreement.",
+      "expected_facts": ["HIPAA", "Eligible", "Business Associate Agreement"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 4}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_029",
+      "category": "multi_hop",
+      "query": "What happens if rotation fails on a gateway?",
+      "expected_answer": "If rotation fails, automated alerts trigger within 10 minutes, the gateway is marked unhealthy and removed from load balancer, PagerDuty alert is sent, and automatic rollback occurs.",
+      "expected_facts": ["10 minutes", "unhealthy", "load balancer", "PagerDuty", "rollback", "rotation"],
+      "expected_sources": [{"source_file": "nexus_api_architecture_guide.pdf", "page_number": 4}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_030",
+      "category": "factual_exact",
+      "query": "What is the maximum service credit percentage for monthly charges?",
+      "expected_answer": "Total monthly credit cannot exceed 50% of monthly charges.",
+      "expected_facts": ["50%", "maximum", "service credit", "monthly charges"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_031",
+      "category": "lexical_code",
+      "query": "What is the data residency breach error code for single replica outside region?",
+      "expected_answer": "ERR-RESIDENCY-9001 indicates unauthorized replication detected for a single replica outside region.",
+      "expected_facts": ["ERR-RESIDENCY-9001", "unauthorized replication", "single replica", "outside region"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_032",
+      "category": "lexical_code",
+      "query": "What error code indicates unauthorized backup to third party?",
+      "expected_answer": "ERR-RESIDENCY-9003 indicates unauthorized backup to third party, which results in account suspension and legal review.",
+      "expected_facts": ["ERR-RESIDENCY-9003", "unauthorized backup", "third party", "account suspension"],
+      "expected_sources": [{"source_file": "acme_cloud_sla_policy.pdf", "page_number": 2}],
+      "should_abstain": false
+    },
+    {
+      "id": "golden_033",
+      "category": "unanswerable",
+      "query": "Who is the CEO of ACME Cloud?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_034",
+      "category": "unanswerable",
+      "query": "What year was ACME Cloud founded?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_035",
+      "category": "unanswerable",
+      "query": "What is ACME Cloud's office address in New York?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_036",
+      "category": "unanswerable",
+      "query": "How many employees work at ACME Cloud headquarters?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    },
+    {
+      "id": "golden_037",
+      "category": "unanswerable",
+      "query": "What is the interest rate on ACME Cloud credit cards?",
+      "expected_answer": "",
+      "expected_facts": [],
+      "expected_sources": [],
+      "should_abstain": true
+    }
+  ]
+}

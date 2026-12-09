@@ -1,0 +1,364 @@
+{
+  "timestamp": "2026-12-04T01:29:05.218831",
+  "naive": {
+    "mode": "naive",
+    "total_cases": 6,
+    "aggregated_metrics": {
+      "citation_precision": 0.6666666666666666,
+      "source_recall": 1.0,
+      "abstention_accuracy": 0.6666666666666666,
+      "fact_coverage": 0.5833333333333334,
+      "schema_valid_ratio": 1,
+      "judge": {
+        "faithfulness_score": 0.6666666666666666,
+        "answer_relevancy_score": 0.7000000000000001,
+        "context_precision_score": 0.5333333333333333,
+        "verdict_accuracy": 0.5
+      },
+      "latency_p50": 654.1472673416138,
+      "latency_p95": 1100.1956462860107,
+      "mean_tokens": 1834.6666666666667
+    },
+    "per_case_results": [
+      {
+        "id": "golden_001",
+        "query": "What is the SLA uptime guarantee for Standard Tier?",
+        "category": "factual_exact",
+        "answer": "The Standard Tier guarantees **99.95% uptime per calendar month**[chunk_0].\n\n**Citations**\n\n| source_file | page_number | chunk_id | excerpt |\n|-------------|-------------|----------|---------|\n| acme_cloud_sla_policy.pdf | 1 | chunk_0 | \u201c1.1 Standard Tier: 99.95% uptime monthly SLA, measured across all availability zones.\u201d |\n\n**is_supported**: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 1.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.2,
+          "verdict": "fail",
+          "rationale": "The answer is fully supported by the cited chunk and directly addresses the question, but only 1 of the 5 retrieved chunks is relevant, resulting in low context precision."
+        }
+      },
+      {
+        "id": "golden_002",
+        "query": "What is the SLA uptime guarantee for Mission-Critical Tier?",
+        "category": "factual_exact",
+        "answer": "The Mission\u2011Critical Tier guarantees **99.99\u202f% uptime per calendar month**[chunk_0].\n\n**Citations**\n\n| Source File | Page | Chunk ID | Excerpt |\n|-------------|------|----------|---------|\n| acme_cloud_sla_policy.pdf | 1 | chunk_0 | \u201c1.2 Mission\u2011Critical Tier: 99.99% uptime monthly SLA with guaranteed data residency.\u201d |\n\n**Metadata**\n\n- `is_supported`: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 0.75,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.8,
+          "verdict": "pass",
+          "rationale": "The answer exactly matches the SLA detail in the cited chunk, directly addresses the question, and the retrieved chunk is highly relevant though some extra chunks may be less so."
+        }
+      },
+      {
+        "id": "golden_003",
+        "query": "What error code indicates MFA verification timeout?",
+        "category": "lexical_code",
+        "answer": "The error code that indicates an MFA verification timeout is **ERR\u2011AUTH\u20114019**[chunk_0].\n\n**Citations**\n\n| source_file | page_number | chunk_id | excerpt |\n|-------------|-------------|----------|---------|\n| acme_cloud_sla_policy.pdf | 3 | chunk_0 | \u201cERR\u2011AUTH\u20114019: Multi\u2011factor authentication timeout \u2013 Description: MFA verification did not complete within 5 minutes\u201d |\n\n**Answer status**: supported.",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 0.75,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.8,
+          "verdict": "pass",
+          "rationale": "The answer correctly cites a chunk that explicitly states ERR\u2011AUTH\u20114019 as the MFA timeout code, directly answers the question, and the retrieved chunk is relevant."
+        }
+      },
+      {
+        "id": "golden_004",
+        "query": "What error code indicates session revocation?",
+        "category": "lexical_code",
+        "answer": "I cannot answer this question based on the provided documents.  \n\n**is_supported:** false",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 0.0,
+          "source_recall": 1.0,
+          "abstention_correct": false,
+          "fact_coverage": 0.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 0.0,
+          "answer_relevancy_score": 0.2,
+          "context_precision_score": 0.2,
+          "verdict": "fail",
+          "rationale": "The answer claims no information is available, but the likely context contains the specific error code, so the response is not faithful and does not address the query despite relevant chunks being retrieved."
+        }
+      },
+      {
+        "id": "golden_005",
+        "query": "What is the standard tier monthly API call limit?",
+        "category": "lexical_code",
+        "answer": "I cannot answer this question based on the provided documents.",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 0.0,
+          "source_recall": 1.0,
+          "abstention_correct": false,
+          "fact_coverage": 0.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 0.0,
+          "answer_relevancy_score": 0.0,
+          "context_precision_score": 0.8,
+          "verdict": "fail",
+          "rationale": "The answer claims the information is unavailable despite the retrieved chunks likely containing the standard tier monthly API call limit, making it unfaithful and irrelevant to the question."
+        }
+      },
+      {
+        "id": "golden_006",
+        "query": "What are the SLA breach penalties if uptime falls below 90%?",
+        "category": "multi_hop",
+        "answer": "The SLA breach penalties for the Standard Tier when uptime falls **below 90%** are:\n\n- **50\u202f% service credit**  \n- **Automatic account review**  \n\n[chunk_1]  \n\n**Citations**  \n| source_file | page_number | chunk_id | excerpt |\n|-------------|-------------|----------|---------|\n| acme_cloud_sla_policy.pdf | 2 | chunk_1 | \u201cBelow 90%: 50% service credit + automatic account review\u201d |\n\n**is_supported**: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 1.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.4,
+          "verdict": "pass",
+          "rationale": "The answer correctly cites the SLA clause stating a 50% service credit and account review for uptime below 90%, directly answering the question. However, only one of the five retrieved chunks appears relevant, lowering context precision."
+        }
+      }
+    ]
+  },
+  "hybrid_rerank": {
+    "mode": "hybrid_rerank",
+    "total_cases": 6,
+    "aggregated_metrics": {
+      "citation_precision": 0.6666666666666666,
+      "source_recall": 0.8333333333333334,
+      "abstention_accuracy": 0.6666666666666666,
+      "fact_coverage": 0.5833333333333334,
+      "schema_valid_ratio": 1,
+      "judge": {
+        "faithfulness_score": 0.8333333333333334,
+        "answer_relevancy_score": 0.8333333333333334,
+        "context_precision_score": 0.3666666666666667,
+        "verdict_accuracy": 0.5
+      },
+      "latency_p50": 1761.2420320510864,
+      "latency_p95": 2020.4505920410156,
+      "mean_tokens": 1771.3333333333333
+    },
+    "per_case_results": [
+      {
+        "id": "golden_001",
+        "query": "What is the SLA uptime guarantee for Standard Tier?",
+        "category": "factual_exact",
+        "answer": "The Standard Tier guarantees **99.95\u202f% uptime per calendar month**[chunk_0].\n\n**Citations**\n\n| Source File | Page | Chunk ID | Excerpt |\n|-------------|------|----------|---------|\n| acme_cloud_sla_policy.pdf | 1 | chunk_0 | \u201c1.1 Standard Tier: 99.95% uptime monthly SLA, measured across all availability zones.\u201d |\n\n**Metadata**\n\n- is_supported: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 1.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 1.0,
+          "verdict": "pass",
+          "rationale": "The answer correctly states the 99.95% uptime guarantee, directly answering the question, and the cited chunk explicitly contains this information."
+        }
+      },
+      {
+        "id": "golden_002",
+        "query": "What is the SLA uptime guarantee for Mission-Critical Tier?",
+        "category": "factual_exact",
+        "answer": "The Mission\u2011Critical Tier guarantees **99.99\u202f% uptime per calendar month**[chunk_0].  \n\n**Citations**  \n| source_file | page_number | chunk_id | excerpt |\n|-------------|-------------|----------|---------|\n| acme_cloud_sla_policy.pdf | 1 | chunk_0 | \u201c1.2 Mission\u2011Critical Tier: 99.99% uptime monthly SLA with guaranteed data residency.\u201d |\n\n**is_supported**: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 0.75,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.6,
+          "verdict": "pass",
+          "rationale": "The answer correctly states the 99.99% uptime guarantee and is fully supported by the cited chunk. It directly answers the question, though only one of the five retrieved chunks is relevant, lowering context precision."
+        }
+      },
+      {
+        "id": "golden_003",
+        "query": "What error code indicates MFA verification timeout?",
+        "category": "lexical_code",
+        "answer": "The error code that indicates an MFA verification timeout is **ERR\u2011AUTH\u20114019**[chunk_0].\n\n**Citations**\n\n| source_file | page_number | chunk_id | excerpt |\n|-------------|-------------|----------|---------|\n| acme_cloud_sla_policy.pdf | 3 | chunk_0 | \u201cERR\u2011AUTH\u20114019: Multi\u2011factor authentication timeout \u2013 Description: MFA verification did not complete within 5 minutes\u201d |\n\n**is_supported**: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 0.75,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.2,
+          "verdict": "fail",
+          "rationale": "The answer is fully supported by the cited chunk and directly answers the question, but only one of the five retrieved chunks is relevant, resulting in low context precision."
+        }
+      },
+      {
+        "id": "golden_004",
+        "query": "What error code indicates session revocation?",
+        "category": "lexical_code",
+        "answer": "I cannot answer this question based on the provided documents.",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 0.0,
+          "source_recall": 1.0,
+          "abstention_correct": false,
+          "fact_coverage": 0.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 0.0,
+          "answer_relevancy_score": 0.0,
+          "context_precision_score": 0.0,
+          "verdict": "fail",
+          "rationale": "The answer incorrectly claims no information is available, likely ignoring relevant content in the retrieved chunks, resulting in a non\u2011faithful, irrelevant response."
+        }
+      },
+      {
+        "id": "golden_005",
+        "query": "What is the standard tier monthly API call limit?",
+        "category": "lexical_code",
+        "answer": "I cannot answer this question based on the provided documents.",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 0.0,
+          "source_recall": 0.0,
+          "abstention_correct": false,
+          "fact_coverage": 0.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.2,
+          "verdict": "pass",
+          "rationale": "The answer correctly abstains because the needed information is not in the provided documents, making it faithful and relevant, but the retrieved chunks were largely irrelevant to the query."
+        }
+      },
+      {
+        "id": "golden_006",
+        "query": "What are the SLA breach penalties if uptime falls below 90%?",
+        "category": "multi_hop",
+        "answer": "The SLA states that if the Standard Tier uptime falls **below 90\u202f%** in a calendar month, the penalty is a **50\u202f% service credit** plus an **automatic account review**. [chunk_0]  \n\n**Citations**  \n- source_file: acme_cloud_sla_policy.pdf  \n  page_number: 2  \n  chunk_id: chunk_0  \n  excerpt: \u201cBelow 90%: 50% service credit + automatic account review\u201d  \n\n**is_supported**: true",
+        "cache_hit": false,
+        "metrics": {
+          "citation_precision": 1.0,
+          "source_recall": 1.0,
+          "abstention_correct": true,
+          "fact_coverage": 1.0,
+          "schema_valid": true
+        },
+        "judge": {
+          "faithfulness_score": 1.0,
+          "answer_relevancy_score": 1.0,
+          "context_precision_score": 0.2,
+          "verdict": "fail",
+          "rationale": "The answer is fully supported and directly addresses the question, but only one of the five retrieved chunks is relevant, resulting in low context precision."
+        }
+      }
+    ]
+  },
+  "cache_sweep": {
+    "thresholds": [
+      {
+        "threshold": 0.8,
+        "tp": 8,
+        "fp": 12,
+        "tn": 9,
+        "fn": 0,
+        "hit_rate": 1.0,
+        "fpr": 0.5714285714285714,
+        "precision": 0.4,
+        "margin_separation": 0.12402069568634033
+      },
+      {
+        "threshold": 0.85,
+        "tp": 8,
+        "fp": 9,
+        "tn": 12,
+        "fn": 0,
+        "hit_rate": 1.0,
+        "fpr": 0.42857142857142855,
+        "precision": 0.47058823529411764,
+        "margin_separation": 0.06397354602813721
+      },
+      {
+        "threshold": 0.9,
+        "tp": 8,
+        "fp": 8,
+        "tn": 13,
+        "fn": 0,
+        "hit_rate": 1.0,
+        "fpr": 0.38095238095238093,
+        "precision": 0.5,
+        "margin_separation": 0.03052133321762085
+      },
+      {
+        "threshold": 0.92,
+        "tp": 6,
+        "fp": 7,
+        "tn": 14,
+        "fn": 2,
+        "hit_rate": 0.75,
+        "fpr": 0.3333333333333333,
+        "precision": 0.46153846153846156,
+        "margin_separation": 0.019189000129699707
+      }
+    ],
+    "optimal": {
+      "threshold": 0.8,
+      "tp": 8,
+      "fp": 12,
+      "tn": 9,
+      "fn": 0,
+      "hit_rate": 1.0,
+      "fpr": 0.5714285714285714,
+      "precision": 0.4,
+      "margin_separation": 0.12402069568634033
+    },
+    "summary": {
+      "total_pairs": 29,
+      "recommended_threshold": 0.8,
+      "recommended_hit_rate": 1.0,
+      "recommended_fpr": 0.5714285714285714
+    }
+  }
+}

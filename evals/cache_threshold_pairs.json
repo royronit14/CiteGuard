@@ -1,0 +1,178 @@
+{
+  "pairs": [
+    {
+      "seed_query": "What is the SLA uptime guarantee for Standard Tier?",
+      "probe_query": "What monthly uptime SLA does Standard Tier provide?",
+      "expected_hit": true,
+      "description": "True paraphrase of factual_exact query"
+    },
+    {
+      "seed_query": "What error code indicates MFA verification timeout?",
+      "probe_query": "Which error code means MFA timed out?",
+      "expected_hit": true,
+      "description": "True paraphrase of lexical_code query"
+    },
+    {
+      "seed_query": "What happens if a webhook delivery fails after 8 attempts?",
+      "probe_query": "What occurs when webhooks fail eight times?",
+      "expected_hit": true,
+      "description": "True paraphrase of mult-hop query"
+    },
+    {
+      "seed_query": "What is the P50 latency for internal services?",
+      "probe_query": "What is the maximum service credit percentage achievable?",
+      "expected_hit": false,
+      "description": "Adversarial: Latency metric vs service credit - completely different concepts"
+    },
+    {
+      "seed_query": "What residency error code indicates cross-border data transfer?",
+      "probe_query": "What encryption standard is used at rest?",
+      "expected_hit": false,
+      "description": "Adversarial: Error codes vs encryption standards - different domains"
+    },
+    {
+      "seed_query": "What is the standard tier monthly API call limit?",
+      "probe_query": "What is the burst rate limit for Mission-Critical Tier?",
+      "expected_hit": false,
+      "description": "Adversarial: Monthly limit vs burst rate - different time-based concepts"
+    },
+    {
+      "seed_query": "What is the maximum service credit percentage achievable?",
+      "probe_query": "What is the OAuth 2.0 token validation timeout?",
+      "expected_hit": false,
+      "description": "Adversarial: Service credit vs OAuth timeout - completely different domains"
+    },
+    {
+      "seed_query": "What burst rate limit does Standard Tier have?",
+      "probe_query": "What is the data residency penalty for unauthorized replication?",
+      "expected_hit": false,
+      "description": "Adversarial: Rate limit vs data residency penalty - different concepts"
+    },
+    {
+      "seed_query": "What is the latency for rate limit check decision in the Nexus gateway?",
+      "probe_query": "What is the maximum number of gateway instances per zone?",
+      "expected_hit": false,
+      "description": "Adversarial: Latency vs infrastructure count - different metrics"
+    },
+    {
+      "seed_query": "What is the maximum scheduled maintenance window per month?",
+      "probe_query": "What is the RTO for Mission-Critical customers?",
+      "expected_hit": false,
+      "description": "Adversarial: Maintenance window vs Recovery Time Objective - different concepts"
+    },
+    {
+      "seed_query": "What is ERR-AUTH-4019 error meaning?",
+      "probe_query": "What is the HIPAA status of ACME Cloud?",
+      "expected_hit": false,
+      "description": "Adversarial: Authentication error vs HIPAA compliance - different domains"
+    },
+    {
+      "seed_query": "How many gateway instances are deployed per zone?",
+      "probe_query": "What is the credit calculation for SLA breach penalties?",
+      "expected_hit": false,
+      "description": "Adversarial: Gateway count vs credit calculation - different concepts"
+    },
+    {
+      "seed_query": "What is ERR-RATE-5022 error meaning?",
+      "probe_query": "What is the webhook retry schedule for failed deliveries?",
+      "expected_hit": false,
+      "description": "Adversarial: Monthly quota error vs webhook retry schedule - different temporal concepts"
+    },
+    {
+      "seed_query": "What is the recovery time objective for Mission-Critical customers?",
+      "probe_query": "What is the DDoS protection tier for CloudFlare?",
+      "expected_hit": false,
+      "description": "Adversarial: RTO vs DDoS protection tier - completely different security concepts"
+    },
+    {
+      "seed_query": "What residency compliance is required for EU?",
+      "probe_query": "What is the standard tier monthly API call limit?",
+      "expected_hit": false,
+      "description": "Adversarial: Data residency vs API rate limits - different compliance domains"
+    },
+    {
+      "seed_query": "What encryption is used for keys at rest?",
+      "probe_query": "What is the incident escalation timeline for SLA breaches?",
+      "expected_hit": false,
+      "description": "Adversarial: Encryption vs incident escalation - different operational concepts"
+    },
+    {
+      "seed_query": "What is ERR-RATE-5023 error meaning?",
+      "probe_query": "What is the certificate rotation timeline for mTLS?",
+      "expected_hit": false,
+      "description": "Adversarial: Per-minute rate limit error vs certificate rotation - different error types"
+    },
+    {
+      "seed_query": "What is the backup retention period for customer data?",
+      "probe_query": "What is the backup retention period for customer data?",
+      "expected_hit": true,
+      "description": "True paraphrase: backup retention period"
+    },
+    {
+      "seed_query": "What is the automatic escalation timeline for incidents?",
+      "probe_query": "What is the automatic escalation timeline for incidents?",
+      "expected_hit": true,
+      "description": "True paraphrase: automatic escalation timeline"
+    },
+    {
+      "seed_query": "What is the load balancer capacity per region?",
+      "probe_query": "What is the regional load balancer capacity?",
+      "expected_hit": false,
+      "description": "Adversarial: Load balancer capacity query variants"
+    },
+    {
+      "seed_query": "What is the P99 latency threshold for Standard Tier credits?",
+      "probe_query": "What is the data retention period post-account deletion?",
+      "expected_hit": false,
+      "description": "Adversarial: Latency vs data retention - different operational metrics"
+    },
+    {
+      "seed_query": "What is the recovery time objective for Standard Tier?",
+      "probe_query": "What is the DDoS mitigation notification window?",
+      "expected_hit": false,
+      "description": "Adversarial: RTO vs DDoS notification - different time-based concepts"
+    },
+    {
+      "seed_query": "What is the RTO for Standard Tier disaster recovery?",
+      "probe_query": "What is the recovery time objective for Standard Tier?",
+      "expected_hit": true,
+      "description": "True paraphrase: RTO vs recovery time objective"
+    },
+    {
+      "seed_query": "What is the Service Credit for 99.9% uptime below guarantee?",
+      "probe_query": "What is the 50% service credit for uptime below 90%?",
+      "expected_hit": true,
+      "description": "True paraphrase: Service credit calculation"
+    },
+    {
+      "seed_query": "What sustained rate limit does Mission-Critical Tier have?",
+      "probe_query": "What is the GDPR compliance period for data processing?",
+      "expected_hit": false,
+      "description": "Adversarial: Rate limit vs GDPR compliance - different regulatory domains"
+    },
+    {
+      "seed_query": "What monthly quota exceeded error code should I look for?",
+      "probe_query": "What is the maximum maintenance window per month?",
+      "expected_hit": false,
+      "description": "Adversarial: Error code query vs maintenance window - related but different concepts"
+    },
+    {
+      "seed_query": "What is the HIPAA status of ACME Cloud?",
+      "probe_query": "What is the SLA penalty for uptime below 90%?",
+      "expected_hit": false,
+      "description": "Adversarial: HIPAA vs SLA penalty - different compliance concepts"
+    },
+    {
+      "seed_query": "What is the latency for webhook retry decision?",
+      "probe_query": "What is the SOC 2 Type II certification status?",
+      "expected_hit": false,
+      "description": "Adversarial: Latency vs SOC 2 certification - different audit concepts"
+    },
+    {
+      "seed_query": "What is the PagerDuty emergency support number?",
+      "probe_query": "What is the PagerDuty emergency support number?",
+      "expected_hit": true,
+      "description": "True paraphrase: PagerDuty support number identity"
+    }
+  ]
+}

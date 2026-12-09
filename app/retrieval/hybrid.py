@@ -4,7 +4,9 @@ Hybrid Retriever: Reciprocal Rank Fusion (RRF) combining dense + sparse search.
 Merges FAISS and BM25 results, deduplicates by chunk_id, and applies optional reranking.
 """
 
+import json
 import logging
+from pathlib import Path
 from typing import Optional
 
 from app.schemas import DocumentChunk
@@ -46,6 +48,13 @@ class HybridRetriever:
         self.dense.build_index(chunks)
         self.sparse.build_index(chunks)
         self.chunks_map = {chunk.chunk_id: chunk for chunk in chunks}
+
+        # Extract corpus_hash from first chunk if available
+        if chunks and hasattr(chunks[0], "doc_hash"):
+            self.corpus_hash = chunks[0].doc_hash
+        else:
+            self.corpus_hash = None
+
         logger.info("Hybrid index built successfully")
 
     def search(
@@ -150,12 +159,12 @@ class HybridRetriever:
             # Initialize ranker (lazy import)
             ranker = Ranker(model_name="ms-marco-MiniLM-L-12-v2")
 
-            # Prepare passages
+            # Prepare passages - pass full chunk text for accurate reranking
             passages = [
                 {
                     "id": chunk_id,
                     "title": "",
-                    "text": self.chunks_map[chunk_id].text[:500],  # Truncate for speed
+                    "text": self.chunks_map[chunk_id].text,
                 }
                 for chunk_id, _ in candidates
                 if chunk_id in self.chunks_map
@@ -194,6 +203,9 @@ class HybridRetriever:
 
     def save(self, index_dir: str) -> None:
         """Save both dense and sparse indexes."""
+        # Save corpus_hash with dense metadata
+        if hasattr(self, "corpus_hash") and self.corpus_hash:
+            self.dense.corpus_hash = self.corpus_hash
         self.dense.save(index_dir)
         self.sparse.save(index_dir)
         logger.info(f"Hybrid index saved to {index_dir}")
@@ -204,4 +216,18 @@ class HybridRetriever:
         self.sparse.load(index_dir)
         # Rebuild chunks_map from sparse (which loads full chunks)
         self.chunks_map = self.sparse.chunks_map
+
+        # Restore corpus_hash from dense metadata
+        dense_meta_path = Path(index_dir) / "dense_metadata.json"
+        if dense_meta_path.exists():
+            with open(dense_meta_path, encoding="utf-8") as f:
+                meta = json.load(f)
+                self.corpus_hash = meta.get("corpus_hash")
+
+            # If corpus_hash not in metadata, derive from first chunk
+            if not self.corpus_hash and self.chunks_map:
+                first_chunk = next(iter(self.chunks_map.values()), None)
+                if first_chunk and hasattr(first_chunk, "doc_hash"):
+                    self.corpus_hash = first_chunk.doc_hash
+
         logger.info(f"Hybrid index loaded from {index_dir}")

@@ -5,7 +5,7 @@ Defines strict, validated data models for documents, citations, responses,
 and API requests/responses. All models include docstrings and validators.
 """
 
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
@@ -92,3 +92,13 @@ class QueryResponse(BaseModel):
     tokens_used: TokenUsage = Field(default_factory=TokenUsage, description="Token usage stats")
     pipeline_mode: Literal["naive", "hybrid_rerank"] = Field(..., description="Retrieval mode used")
     retrieved_chunk_ids: list[str] = Field(default_factory=list, description="Chunks used for generation")
+
+
+class UploadResponse(BaseModel):
+    """API response for document upload."""
+
+    success: bool = Field(..., description="Whether upload and ingestion succeeded")
+    filename: Optional[str] = Field(None, description="Sanitized filename")
+    message: Optional[str] = Field(None, description="Status message")
+    total_chunks: int = Field(0, description="Total chunks created from all documents")
+    corpus_updated: bool = Field(False, description="Whether corpus was updated")

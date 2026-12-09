@@ -1,0 +1,65 @@
+{
+  "thresholds": [
+    {
+      "threshold": 0.8,
+      "tp": 8,
+      "fp": 12,
+      "tn": 9,
+      "fn": 0,
+      "hit_rate": 1.0,
+      "fpr": 0.5714285714285714,
+      "precision": 0.4,
+      "margin_separation": 0.12402069568634033
+    },
+    {
+      "threshold": 0.85,
+      "tp": 8,
+      "fp": 9,
+      "tn": 12,
+      "fn": 0,
+      "hit_rate": 1.0,
+      "fpr": 0.42857142857142855,
+      "precision": 0.47058823529411764,
+      "margin_separation": 0.06397354602813721
+    },
+    {
+      "threshold": 0.9,
+      "tp": 8,
+      "fp": 8,
+      "tn": 13,
+      "fn": 0,
+      "hit_rate": 1.0,
+      "fpr": 0.38095238095238093,
+      "precision": 0.5,
+      "margin_separation": 0.03052133321762085
+    },
+    {
+      "threshold": 0.92,
+      "tp": 6,
+      "fp": 7,
+      "tn": 14,
+      "fn": 2,
+      "hit_rate": 0.75,
+      "fpr": 0.3333333333333333,
+      "precision": 0.46153846153846156,
+      "margin_separation": 0.019189000129699707
+    }
+  ],
+  "optimal": {
+    "threshold": 0.8,
+    "tp": 8,
+    "fp": 12,
+    "tn": 9,
+    "fn": 0,
+    "hit_rate": 1.0,
+    "fpr": 0.5714285714285714,
+    "precision": 0.4,
+    "margin_separation": 0.12402069568634033
+  },
+  "summary": {
+    "total_pairs": 29,
+    "recommended_threshold": 0.8,
+    "recommended_hit_rate": 1.0,
+    "recommended_fpr": 0.5714285714285714
+  }
+}

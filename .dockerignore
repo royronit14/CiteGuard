@@ -1,0 +1,16 @@
+__pycache__
+*.py[cod]
+*$py.class
+.git
+.gitignore
+.env
+venv
+.pytest_cache
+data/indexes/*
+data/cache/*
+data/uploads/*
+tests/
+evals/results/*
+evals/reports/*
+*.md
+*.log

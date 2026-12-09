@@ -64,10 +64,10 @@ class CiteGuardPipeline:
         if not self.retrieval_service.is_ready():
             raise ValueError("RetrievalService not initialized. Call load_index() or ingest_and_index() first.")
 
-        # Get corpus hash
-        corpus_hash = self.retrieval_service.retriever.chunks_map.get("_corpus_hash_")
+        # Get corpus hash from RetrievalService (primary source of truth)
+        corpus_hash = self.retrieval_service.corpus_hash
         if corpus_hash is None:
-            # Fallback: use first chunk's doc_hash
+            # Fallback: derive from first chunk's doc_hash
             first_chunk = next(iter(self.retrieval_service.retriever.chunks_map.values()), None)
             corpus_hash = first_chunk.doc_hash if first_chunk else "unknown"
 

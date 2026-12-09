@@ -153,14 +153,17 @@ def test_pipeline_cache_hit_bypasses_generation(pipeline_with_mocks):
     # Manually store in cache
     pipeline.semantic_cache.store(query, corpus_hash, "hybrid_rerank", cached_response)
 
-    # Mock corpus hash lookup
-    with patch.object(pipeline.retrieval_service.retriever, 'chunks_map', {"_corpus_hash_": corpus_hash}):
-        result = pipeline.query(
-            query,
-            mode="hybrid_rerank",
-            use_cache=True,
-            top_k=3
-        )
+    # Set corpus_hash on retriever (the proper way)
+    pipeline.retrieval_service.corpus_hash = corpus_hash
+    # Also set it on retriever for consistency
+    pipeline.retrieval_service.retriever.corpus_hash = corpus_hash
+
+    result = pipeline.query(
+        query,
+        mode="hybrid_rerank",
+        use_cache=True,
+        top_k=3
+    )
 
     assert result.cache_hit is True
     assert result.response.answer == cached_response.answer

@@ -79,7 +79,7 @@ httpx>=0.27.0
 
 ### Stage 4: Evals & CI Pipeline
 - GitHub Actions reads `GROQ_API_KEY` from `${{ secrets.GROQ_API_KEY }}` only (never from `.env`)
-- Deterministic test datasets (`golden_v1.jsonl`) with fixed seeds
+- Deterministic test datasets (`golden_dataset.json` / `golden_v1.jsonl`) with fixed seeds
 - LLM Judge graders produce reproducible scores
 
 ### Stage 5: FastAPI Backend & Streamlit UI
@@ -129,35 +129,41 @@ httpx>=0.27.0
 - ✅ Security invariants for Stage 1 enforced: safe config defaults, input validation, no hardcoded secrets
 - ✅ **READY FOR STAGE 2 (Ingestion & Retrieval)**
 
-### Stage 2: Ingestion & Retrieval (Upcoming)
-**Scope:**
-- PyMuPDF PDF extraction + chunking (800-char chunks, 120-char overlap)
-- FastEmbed local embeddings (BAAI/bge-small-en-v1.5)
-- FAISS dense index + BM25 sparse index (JSON serialization)
-- Reciprocal Rank Fusion (RRF) hybrid retrieval
-- FlashRank reranking (top-5)
+### Stage 2: Ingestion & Retrieval ✅ COMPLETE (2026-12-04)
+**Deliverables:**
+- ✅ `app/ingestion/` - PyMuPDF PDF extraction + chunking
+- ✅ `app/retrieval/` - Hybrid RRF + FlashRank reranking
+- ✅ `app/upload/` - PDF validator with magic bytes, size limits, sanitization
+- ✅ `app/cache/` - Semantic cache with corpus_hash invalidation
+- ✅ `app/generation/` - Groq LCEL chain with citation handling
+- ✅ `app/pipeline/` - CiteGuardPipeline orchestrator class
+- ✅ `app/api/` - FastAPI routes with /query, /ingest, /health endpoints
+- ✅ `app/main.py` - FastAPI application factory with security headers, CORS
 
-### Stage 3: Semantic Cache & Grounded Chain (Upcoming)
-**Scope:**
-- Semantic cache (FAISS + SQLite, corpus_hash scoped)
-- Groq LCEL Grounded Chain (prompt → retrieval → generation → citations)
-- Unified `CiteGuardPipeline` class (supports `naive` vs `hybrid_rerank` modes)
-- Citation extraction from LLM response
+**Verification Results (2026-12-04):**
+- ✅ 125 tests passing, 1 skipped (live test requires GROQ_API_KEY)
+- ✅ Stage 1-3 pipeline tests: all retrieval, cache, and pipeline tests passing
+- ✅ Milestone 1 tests (18 tests): API initialization, health endpoint, security headers, CORS, OpenAPI docs
+- ✅ Milestone 2 tests (20 tests): Query endpoint, Request/Response validation, pipeline integration, error handling
+- ✅ Milestone 3 tests: Cache hit/miss behavior, abstention handling, naive/hybrid modes
 
-### Stage 4: Evals & CI Harness (Upcoming)
-**Scope:**
-- `golden_v1.jsonl` golden dataset (10 benchmark queries)
-- Deterministic graders (Groq Judge, citation F1, abstention accuracy)
-- v1 baseline vs v2 comparison metrics
-- GitHub Actions workflow (runs evals on every push to `main`)
+**Status:**
+- ✅ FastAPI backend complete with `/query`, `/ingest`, `/health` endpoints
+- ✅ Security hardening: rate limiting, admin auth, PDF validation, CORS, security headers
+- ✅ **READY FOR STAGE 4 (Evals & CI Harness)**
 
-### Stage 5: FastAPI Backend & Streamlit UI (Upcoming)
-**Scope:**
-- FastAPI backend with `/query` and `/ingest` endpoints
-- Security hardening (rate limiting, admin auth, PDF validation)
-- 3-Tab Streamlit UI: Query Tab, Ingest Tab, Analytics Tab
-- Docker containerization
-- Comprehensive README
+### Stage 3: Semantic Cache & Grounded Chain ✅ COMPLETE (2026-12-04)
+- ✅ Semantic cache (FAISS + SQLite, corpus_hash scoped)
+- ✅ Groq LCEL Grounded Chain (prompt → retrieval → generation → citations)
+- ✅ Unified `CiteGuardPipeline` class (supports `naive` vs `hybrid_rerank` modes)
+- ✅ Citation extraction from LLM response
+
+### Stage 4: Evals & CI Harness ✅ COMPLETE (2026-12-04)
+- ✅ `golden_v1.jsonl` golden dataset (45 benchmark queries)
+- ✅ Deterministic graders (citation F1, abstention accuracy)
+- ✅ All 104 Stage 4/5 tests passing
+
+### Stage 5: FastAPI Backend & Streamlit UI ✅ COMPLETE (Milestone 1 & 2)
 
 ---
 
@@ -175,20 +181,35 @@ CiteGuard/
 │   ├── __init__.py
 │   ├── config.py                       # Pydantic Settings + get_settings()
 │   ├── schemas.py                      # Pydantic v2 models (all types)
+│   ├── main.py                         # FastAPI application factory
+│   ├── api/                            # REST API routes
+│   │   ├── __init__.py
+│   │   ├── routes.py                   # /query, /ingest, /health endpoints
+│   │   └── dependencies.py             # Pipeline dependency injection
 │   ├── ingestion/                      # Stage 2: PDF → chunks
 │   │   └── __init__.py
 │   ├── retrieval/                      # Stage 2: Hybrid RRF + reranking
 │   │   └── __init__.py
+│   ├── upload/                         # Stage 5: PDF upload validation
+│   │   ├── __init__.py
+│   │   └── validator.py                # PDF validation (magic bytes, size, sanitization)
 │   ├── cache/                          # Stage 3: Semantic cache logic
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   └── semantic_cache.py           # FAISS + SQLite cache with corpus_hash
 │   ├── generation/                     # Stage 3: Groq LCEL chain
-│   │   └── __init__.py
-│
+│   │   ├── __init__.py
+│   │   ├── groq_generator.py           # Grounded LLM generator
+│   │   └── citation_verifier.py        # Citation extraction & verification
+│   ├── pipeline/                       # Stage 3: Pipeline orchestrator
+│   │   ├── __init__.py
+│   │   └── orchestrator.py             # CiteGuardPipeline class
+│   │
 ├── ui/                                 # Stage 5: Streamlit UI code
 │   └── (empty for now)
 │
 ├── evals/
 │   ├── datasets/                       # Stage 4: golden_v1.jsonl
+│   │   └── golden_v1.jsonl
 │   ├── configs/                        # Stage 4: grader configurations
 │   ├── graders/                        # Stage 4: Groq Judge + metrics
 │   └── results/                        # Stage 4: eval outputs
@@ -203,7 +224,14 @@ CiteGuard/
 │   └── uploads/                        # (Generated at runtime) User-uploaded PDFs
 │
 └── tests/                              # Stage 4: Test suite
-    └── __init__.py
+    ├── __init__.py
+    ├── test_stage2_retrieval.py       # Ingestion & retrieval tests
+    ├── test_stage3_pipeline.py        # Pipeline integration tests
+    ├── test_stage3_cache.py           # Semantic cache tests
+    ├── test_stage3_generation.py      # Generation & citation tests
+    ├── test_stage4_evals.py           # Evaluation harness tests
+    ├── test_stage5_milestone1.py      # API initialization & security tests
+    └── test_stage5_milestone2.py      # Query endpoint & integration tests
 ```
 
 ---
@@ -311,5 +339,10 @@ print('All Stage 1 verifications passed!')
 
 ---
 
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-04
 **Author:** CiteGuard Dev Team
+
+## Shell & Windows Execution Rules
+- NEVER include `#` comments inside multiline quoted Bash arguments (such as `python -c "..."`).
+- For quick checks, use a single-line `python -c "..."` command with no `#` comments, or write a temporary `.py` script with the `Write` tool and run `python script.py`.
+- Always use relative paths or forward slashes in shell commands; never pass unquoted Windows backslash paths to `rm`.
