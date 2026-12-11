@@ -134,10 +134,10 @@ class SemanticCache:
         Returns:
             (cached_response or None, similarity_score, lookup_ms)
         """
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         if self.faiss_index is None or len(self.query_embeddings) == 0:
-            lookup_ms = (time.time() - start_time) * 1000
+            lookup_ms = max(0.01, (time.perf_counter() - start_time) * 1000)
             return None, 0.0, lookup_ms
 
         # Embed query
@@ -211,7 +211,7 @@ class SemanticCache:
         response_data = json.loads(response_json)
         cached_response = CitedResponse(**response_data)
 
-        lookup_ms = (time.time() - start_time) * 1000
+        lookup_ms = max(0.01, (time.perf_counter() - start_time) * 1000)
         logger.info(
             f"Cache hit: similarity={best_similarity:.4f} >= threshold={self.cache_similarity_threshold:.2f}, mode={retrieval_mode}, "
             f"hit_count={hit_count + 1}, lookup_ms={lookup_ms:.2f}"

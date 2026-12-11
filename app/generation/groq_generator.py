@@ -59,10 +59,14 @@ class GroundedGenerator:
         self.groq_api_key = settings.groq_api_key
         self.groq_model = settings.groq_model
 
+        # Use dummy key if not set during init so offline unit tests / pipeline construction don't fail,
+        # but require valid key when generate() is actually invoked without mocks.
+        api_key_to_use = self.groq_api_key if self.groq_api_key else "dummy_key_for_offline_tests"
+
         # Initialize ChatGroq with reasoning enabled
         logger.info(f"Initializing ChatGroq: {self.groq_model}")
         self.llm = ChatGroq(
-            api_key=self.groq_api_key,
+            api_key=api_key_to_use,
             model=self.groq_model,
             temperature=0.0,
             max_tokens=2048,  # Increase for reasoning + JSON output
@@ -85,7 +89,12 @@ class GroundedGenerator:
         Returns:
             (CitedResponse, TokenUsage, generation_ms)
         """
-        start_time = time.time()
+        # Ensure valid API key when generating (unless mocked)
+        settings = get_settings()
+        if not settings.groq_api_key or settings.groq_api_key == "dummy_key_for_offline_tests":
+            settings.require_groq_key()
+
+        start_time = time.perf_counter()
 
         if not retrieved_chunks:
             logger.warning("No chunks provided for generation")

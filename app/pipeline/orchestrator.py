@@ -58,7 +58,7 @@ class CiteGuardPipeline:
         Returns:
             QueryResponse with answer, citations, and metadata
         """
-        pipeline_start = time.time()
+        pipeline_start = time.perf_counter()
 
         # Validate inputs
         if not self.retrieval_service.is_ready():
@@ -86,7 +86,7 @@ class CiteGuardPipeline:
             if cached_response is not None:
                 cache_hit = True
                 cache_similarity = similarity
-                pipeline_ms = (time.time() - pipeline_start) * 1000
+                pipeline_ms = max(0.01, (time.perf_counter() - pipeline_start) * 1000)
 
                 logger.info(f"Pipeline complete (cache hit): {pipeline_ms:.2f}ms")
 
@@ -103,7 +103,7 @@ class CiteGuardPipeline:
 
         # Cache miss: retrieve
         logger.info(f"Cache miss. Retrieving chunks (mode={mode}, top_k={top_k})...")
-        retrieval_start = time.time()
+        retrieval_start = time.perf_counter()
 
         try:
             retrieved_chunks = self.retrieval_service.retrieve(
@@ -111,10 +111,10 @@ class CiteGuardPipeline:
             )
             # Convert (chunk, score) tuples to chunks with scores
             chunks_with_scores = [chunk for chunk, _ in retrieved_chunks]
-            retrieval_ms = (time.time() - retrieval_start) * 1000
+            retrieval_ms = max(0.01, (time.perf_counter() - retrieval_start) * 1000)
         except Exception as e:
             logger.error(f"Retrieval failed: {e}")
-            retrieval_ms = (time.time() - retrieval_start) * 1000
+            retrieval_ms = max(0.01, (time.perf_counter() - retrieval_start) * 1000)
 
             response = CitedResponse(
                 answer="Error: Failed to retrieve relevant documents.",
@@ -124,7 +124,7 @@ class CiteGuardPipeline:
                 abstention_reason=f"Retrieval error: {type(e).__name__}",
             )
 
-            pipeline_ms = (time.time() - pipeline_start) * 1000
+            pipeline_ms = max(0.01, (time.perf_counter() - pipeline_start) * 1000)
             return QueryResponse(
                 response=response,
                 cache_hit=False,
@@ -146,7 +146,7 @@ class CiteGuardPipeline:
                 abstention_reason="No relevant documents found.",
             )
 
-            pipeline_ms = (time.time() - pipeline_start) * 1000
+            pipeline_ms = max(0.01, (time.perf_counter() - pipeline_start) * 1000)
             return QueryResponse(
                 response=response,
                 cache_hit=False,
@@ -160,7 +160,7 @@ class CiteGuardPipeline:
 
         # Generate
         logger.info(f"Generating response from {len(chunks_with_scores)} chunks...")
-        generation_start = time.time()
+        generation_start = time.perf_counter()
 
         response, tokens_used, generation_ms = self.grounded_generator.generate(
             question, chunks_with_scores
@@ -174,7 +174,7 @@ class CiteGuardPipeline:
         if use_cache:
             self.semantic_cache.store(question, corpus_hash, mode, response)
 
-        pipeline_ms = (time.time() - pipeline_start) * 1000
+        pipeline_ms = max(0.01, (time.perf_counter() - pipeline_start) * 1000)
         retrieved_chunk_ids = [chunk.chunk_id for chunk in chunks_with_scores]
 
         logger.info(
