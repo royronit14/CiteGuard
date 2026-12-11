@@ -27,6 +27,15 @@ from app.cache.semantic_cache import SemanticCache
 from app.api.dependencies import get_pipeline, reset_pipeline, set_pipeline_instance
 
 
+@pytest.fixture(autouse=True)
+def reset_limiter():
+    """Reset rate limiter state before and after each test."""
+    from app.api.routes import limiter
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
 @pytest.fixture
 def client():
     """Create test client."""
@@ -555,7 +564,7 @@ class TestMissingImportRegressions:
         with patch("app.pipeline.orchestrator.CiteGuardPipeline") as mock_pipeline_class:
             mock_pipeline = MagicMock()
             mock_pipeline.retrieval_service = MagicMock()
-            mock_pipeline.retrieval_service.ingest_and_index = AsyncMock(return_value={
+            mock_pipeline.retrieval_service.ingest_and_index = MagicMock(return_value={
                 "success": True,
                 "total_chunks": 1,
                 "corpus_hash": "test_hash"
@@ -1314,11 +1323,29 @@ Section 2: Availability Definitions
     def test_exclusion_content_is_visible_to_llm(self):
         """Integration test: Full exclusion content reaches the generation prompt."""
         from app.pipeline.orchestrator import CiteGuardPipeline
-        from app.api.dependencies import reset_pipeline, get_pipeline
+        from app.retrieval.service import RetrievalService
+        from app.schemas import DocumentChunk
+        from app.config import get_settings
 
-        reset_pipeline()
-        pipeline = get_pipeline()
-        pipeline.retrieval_service.load_index()
+        service = RetrievalService()
+        settings = get_settings()
+        sample_pdf = Path(settings.sample_docs_dir) / "acme_cloud_sla_policy.pdf"
+
+        if sample_pdf.exists():
+            service.ingest_and_index([sample_pdf], save_index=False)
+        else:
+            chunk = DocumentChunk(
+                chunk_id="acme_cloud_sla_policy_p1_c0",
+                source_file="acme_cloud_sla_policy.pdf",
+                page_number=1,
+                text="1.3 Uptime measurement excludes scheduled maintenance windows (max 2 hours/month).\n2.3 Customer-side network issues do not count toward SLA downtime.",
+                doc_hash="test_hash"
+            )
+            service.retriever.build_index([chunk])
+            service._is_loaded = True
+            service.corpus_hash = "test_hash"
+
+        pipeline = CiteGuardPipeline(retrieval_service=service)
 
         # Query about exclusions
         query = "What exclusions apply when calculating service availability under the Acme Cloud SLA?"

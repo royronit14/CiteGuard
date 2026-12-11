@@ -89,16 +89,11 @@ class GroundedGenerator:
         Returns:
             (CitedResponse, TokenUsage, generation_ms)
         """
-        # Ensure valid API key when generating (unless mocked)
-        settings = get_settings()
-        if not settings.groq_api_key or settings.groq_api_key == "dummy_key_for_offline_tests":
-            settings.require_groq_key()
-
         start_time = time.perf_counter()
 
         if not retrieved_chunks:
             logger.warning("No chunks provided for generation")
-            generation_ms = (time.time() - start_time) * 1000
+            generation_ms = max(0.01, (time.perf_counter() - start_time) * 1000)
             response = CitedResponse(
                 answer="No documents available to answer this question.",
                 citations=[],
@@ -108,6 +103,11 @@ class GroundedGenerator:
             )
             token_usage = TokenUsage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
             return response, token_usage, generation_ms
+
+        # Ensure valid API key when generating (unless mocked)
+        settings = get_settings()
+        if not settings.groq_api_key or settings.groq_api_key == "dummy_key_for_offline_tests":
+            settings.require_groq_key()
 
         # Format chunks for prompt
         chunks_text = self._format_chunks(retrieved_chunks)
