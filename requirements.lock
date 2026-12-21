@@ -1,0 +1,27 @@
+# CiteGuard Production Dependency Lockfile (Python 3.11)
+# Generated for reproducible container builds and CI pipelines.
+# To regenerate: pip freeze > requirements.lock
+
+langchain-core==1.8.4
+langchain-groq==1.2.1
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
+fastembed==0.9.1
+faiss-cpu==1.16.0
+rank-bm25==0.2.2
+FlashRank==0.2.10
+pymupdf==2.2
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+pyyaml==6.0.4
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+slowapi==0.1.10
+pytest==9.2.0
+httpx==0.28.1
+PyJWT==2.15.1
+pwdlib[argon2]==0.4.2
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0

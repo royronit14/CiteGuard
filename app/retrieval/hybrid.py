@@ -6,6 +6,11 @@ Merges FAISS and BM25 results, deduplicates by chunk_id, and applies optional re
 
 import json
 import logging
+import os
+import shutil
+import uuid
+import hashlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -36,6 +41,7 @@ class HybridRetriever:
 
         # Store chunks for scoring
         self.chunks_map = {}
+        self._reranker = None
 
     def build_index(self, chunks: list[DocumentChunk]) -> None:
         """
@@ -153,11 +159,27 @@ class HybridRetriever:
         Returns:
             List of (DocumentChunk, reranker_score) tuples
         """
+        expected_errors: tuple[type[BaseException], ...] = (
+            ImportError,
+            TypeError,
+            AttributeError,
+            OSError,
+            RuntimeError,
+        )
+        try:
+            import onnxruntime.capi.onnxruntime_pybind11_state as ort_state
+            if hasattr(ort_state, "Fail"):
+                expected_errors = expected_errors + (ort_state.Fail,)
+        except Exception:
+            pass
+
         try:
             from flashrank import Ranker, RerankRequest
 
-            # Initialize ranker (lazy import)
-            ranker = Ranker(model_name="ms-marco-MiniLM-L-12-v2")
+            # Initialize ranker once and reuse across queries
+            if self._reranker is None:
+                self._reranker = Ranker(model_name="ms-marco-MiniLM-L-12-v2")
+            ranker = self._reranker
 
             # Prepare passages - pass full chunk text for accurate reranking
             passages = [
@@ -189,7 +211,7 @@ class HybridRetriever:
             logger.info(f"FlashRank reranking successful: {len(results)} results with cross-encoder scores")
             return results
 
-        except (ImportError, TypeError, AttributeError) as e:
+        except expected_errors as e:
             logger.error(
                 f"FlashRank reranking failed ({type(e).__name__}: {e}). "
                 f"Falling back to RRF scores (not cross-encoder)!"
@@ -202,32 +224,210 @@ class HybridRetriever:
             ]
 
     def save(self, index_dir: str) -> None:
-        """Save both dense and sparse indexes."""
-        # Save corpus_hash with dense metadata
-        if hasattr(self, "corpus_hash") and self.corpus_hash:
-            self.dense.corpus_hash = self.corpus_hash
-        self.dense.save(index_dir)
-        self.sparse.save(index_dir)
-        logger.info(f"Hybrid index saved to {index_dir}")
+        """
+        Save both dense and sparse indexes using generation-based atomic persistence.
+        """
+        index_dir_path = Path(index_dir)
+        index_dir_path.mkdir(parents=True, exist_ok=True)
+        gens_dir = index_dir_path / "generations"
+        gens_dir.mkdir(parents=True, exist_ok=True)
+
+        # 1. Create staging generation directory
+        staging_id = f"staging_{uuid.uuid4().hex[:8]}"
+        staging_dir = gens_dir / staging_id
+        staging_dir.mkdir(parents=True, exist_ok=True)
+
+        try:
+            # 2. Save artifacts into staging
+            if hasattr(self, "corpus_hash") and self.corpus_hash:
+                self.dense.corpus_hash = self.corpus_hash
+            self.dense.save(staging_dir)
+            self.sparse.save(staging_dir)
+
+            # 3. Validate cross-artifact consistency
+            dense_index_path = staging_dir / "dense.index"
+            dense_meta_path = staging_dir / "dense_metadata.json"
+            sparse_corpus_path = staging_dir / "sparse_corpus.json"
+
+            if not (dense_index_path.exists() and dense_meta_path.exists() and sparse_corpus_path.exists()):
+                raise ValueError("Missing one or more required index persistence artifacts.")
+
+            with open(dense_meta_path, "r", encoding="utf-8") as f:
+                dense_meta = json.load(f)
+            with open(sparse_corpus_path, "r", encoding="utf-8") as f:
+                sparse_data = json.load(f)
+
+            chunk_ids_dense = dense_meta.get("chunk_ids", [])
+            chunk_ids_sparse = sparse_data.get("chunk_ids", [])
+            vector_dim = dense_meta.get("embedding_dim")
+            corpus_hash = dense_meta.get("corpus_hash") or getattr(self, "corpus_hash", "unknown")
+
+            if len(chunk_ids_dense) != len(chunk_ids_sparse) or chunk_ids_dense != chunk_ids_sparse:
+                raise ValueError("Cross-artifact inconsistency: dense chunk_ids do not match sparse chunk_ids.")
+
+            # 4. Compute SHA-256 checksums
+            checksums = {}
+            for path in [dense_index_path, dense_meta_path, sparse_corpus_path]:
+                sha = hashlib.sha256()
+                with open(path, "rb") as pf:
+                    while chunk := pf.read(8192):
+                        sha.update(chunk)
+                checksums[path.name] = sha.hexdigest()
+
+            # 5. Create Manifest
+            gen_id = f"gen_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+            manifest = {
+                "manifest_version": "1.0",
+                "generation_id": gen_id,
+                "corpus_hash": corpus_hash,
+                "vector_count": len(chunk_ids_dense),
+                "vector_dim": vector_dim,
+                "chunk_count": len(chunk_ids_dense),
+                "artifacts": checksums,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            manifest_path = staging_dir / "manifest.json"
+            with open(manifest_path, "w", encoding="utf-8") as mf:
+                json.dump(manifest, mf, indent=2)
+
+            # 6. Promote staging to immutable generation directory
+            final_gen_dir = gens_dir / gen_id
+            if final_gen_dir.exists():
+                shutil.rmtree(final_gen_dir)
+            staging_dir.rename(final_gen_dir)
+
+            # 7. Atomic Pointer Commit Protocol
+            current_pointer = index_dir_path / "CURRENT"
+            previous_pointer = index_dir_path / "PREVIOUS"
+
+            old_gen_id = None
+            if current_pointer.exists():
+                try:
+                    old_gen_id = current_pointer.read_text(encoding="utf-8").strip()
+                except Exception:
+                    pass
+
+            if old_gen_id:
+                prev_tmp = index_dir_path / "PREVIOUS.tmp"
+                with open(prev_tmp, "wb") as pf:
+                    pf.write(old_gen_id.encode("utf-8"))
+                    pf.flush()
+                    os.fsync(pf.fileno())
+                if previous_pointer.exists():
+                    try:
+                        os.remove(previous_pointer)
+                    except Exception:
+                        pass
+                os.replace(prev_tmp, previous_pointer)
+
+            curr_tmp = index_dir_path / "CURRENT.tmp"
+            with open(curr_tmp, "wb") as cf:
+                cf.write(gen_id.encode("utf-8"))
+                cf.flush()
+                os.fsync(cf.fileno())
+            if current_pointer.exists():
+                try:
+                    os.remove(current_pointer)
+                except Exception:
+                    pass
+            os.replace(curr_tmp, current_pointer)
+
+            logger.info(f"Committed generation {gen_id} successfully.")
+
+        except Exception as e:
+            logger.error(f"Failed to save generation index: {e}")
+            if staging_dir.exists():
+                try:
+                    shutil.rmtree(staging_dir)
+                except Exception:
+                    pass
+            raise
 
     def load(self, index_dir: str) -> None:
-        """Load both dense and sparse indexes."""
-        self.dense.load(index_dir)
-        self.sparse.load(index_dir)
-        # Rebuild chunks_map from sparse (which loads full chunks)
+        """
+        Load index from disk with generation support, pointer recovery, and legacy compatibility.
+        """
+        index_dir_path = Path(index_dir)
+        current_pointer = index_dir_path / "CURRENT"
+        previous_pointer = index_dir_path / "PREVIOUS"
+        gens_dir = index_dir_path / "generations"
+
+        target_gen_dir = None
+
+        # 1. Try loading via CURRENT pointer
+        if current_pointer.exists():
+            try:
+                gen_id = current_pointer.read_text(encoding="utf-8").strip()
+                gen_dir = gens_dir / gen_id
+                if gen_dir.exists() and (gen_dir / "manifest.json").exists():
+                    target_gen_dir = gen_dir
+            except Exception as e:
+                logger.warning(f"Failed to read CURRENT pointer: {e}")
+
+        # 2. If CURRENT failed, try PREVIOUS pointer
+        if target_gen_dir is None and previous_pointer.exists():
+            try:
+                prev_id = previous_pointer.read_text(encoding="utf-8").strip()
+                prev_dir = gens_dir / prev_id
+                if prev_dir.exists() and (prev_dir / "manifest.json").exists():
+                    logger.warning(f"CURRENT pointer invalid/missing. Recovering via PREVIOUS ({prev_id}).")
+                    target_gen_dir = prev_dir
+                    current_pointer.write_text(prev_id, encoding="utf-8")
+            except Exception as e:
+                logger.warning(f"Failed to recover via PREVIOUS pointer: {e}")
+
+        # 3. If no valid generation found, check legacy flat layout
+        if target_gen_dir is None:
+            legacy_dense = index_dir_path / "dense.index"
+            legacy_sparse = index_dir_path / "sparse_corpus.json"
+            if legacy_dense.exists() and legacy_sparse.exists():
+                logger.info("Found legacy flat index layout. Performing idempotent migration...")
+                self.dense.load(index_dir_path)
+                self.sparse.load(index_dir_path)
+                self.chunks_map = self.sparse.chunks_map
+                dense_meta_path = index_dir_path / "dense_metadata.json"
+                if dense_meta_path.exists():
+                    with open(dense_meta_path, encoding="utf-8") as f:
+                        meta = json.load(f)
+                        self.corpus_hash = meta.get("corpus_hash")
+                if not self.corpus_hash and self.chunks_map:
+                    first_chunk = next(iter(self.chunks_map.values()), None)
+                    if first_chunk and hasattr(first_chunk, "doc_hash"):
+                        self.corpus_hash = first_chunk.doc_hash
+                self.save(index_dir)
+                return
+            else:
+                raise FileNotFoundError(f"No valid generation or index found in {index_dir_path}")
+
+        # 4. Load from target generation directory with artifact validation
+        manifest_path = target_gen_dir / "manifest.json"
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            manifest = json.load(mf)
+
+        for artifact_name, expected_hash in manifest.get("artifacts", {}).items():
+            artifact_path = target_gen_dir / artifact_name
+            if not artifact_path.exists():
+                raise FileNotFoundError(f"Missing generation artifact: {artifact_name}")
+            sha = hashlib.sha256()
+            with open(artifact_path, "rb") as pf:
+                while chunk := pf.read(8192):
+                    sha.update(chunk)
+            if sha.hexdigest() != expected_hash:
+                raise ValueError(f"Checksum mismatch for generation artifact: {artifact_name}")
+
+        self.dense.load(target_gen_dir)
+        self.sparse.load(target_gen_dir)
         self.chunks_map = self.sparse.chunks_map
 
-        # Restore corpus_hash from dense metadata
-        dense_meta_path = Path(index_dir) / "dense_metadata.json"
+        dense_meta_path = target_gen_dir / "dense_metadata.json"
         if dense_meta_path.exists():
             with open(dense_meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
                 self.corpus_hash = meta.get("corpus_hash")
 
-            # If corpus_hash not in metadata, derive from first chunk
-            if not self.corpus_hash and self.chunks_map:
-                first_chunk = next(iter(self.chunks_map.values()), None)
-                if first_chunk and hasattr(first_chunk, "doc_hash"):
-                    self.corpus_hash = first_chunk.doc_hash
+        if not self.corpus_hash and self.chunks_map:
+            first_chunk = next(iter(self.chunks_map.values()), None)
+            if first_chunk and hasattr(first_chunk, "doc_hash"):
+                self.corpus_hash = first_chunk.doc_hash
 
-        logger.info(f"Hybrid index loaded from {index_dir}")
+        logger.info(f"Hybrid index loaded successfully from generation directory: {target_gen_dir}")

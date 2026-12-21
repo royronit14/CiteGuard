@@ -19,8 +19,10 @@ logger = logging.getLogger(__name__)
 class RetrievalService:
     """High-level retrieval service."""
 
-    def __init__(self):
-        """Initialize retrieval service."""
+    def __init__(self, index_dir: Optional[str | Path] = None):
+        """Initialize retrieval service with optional custom index directory."""
+        settings = get_settings()
+        self.index_dir = Path(index_dir) if index_dir else Path(settings.index_dir)
         self.retriever = HybridRetriever()
         self.corpus_hash = None
         self._is_loaded = False
@@ -40,8 +42,6 @@ class RetrievalService:
         Returns:
             Dictionary with ingestion and indexing results
         """
-        settings = get_settings()
-
         logger.info(f"Ingesting {len(pdf_paths)} PDFs...")
 
         # Ingest
@@ -58,28 +58,25 @@ class RetrievalService:
 
         # Save index (includes corpus_hash in metadata)
         if save_index:
-            index_dir = Path(settings.index_dir)
-            self.retriever.save(str(index_dir))
-            logger.info(f"Index saved to {index_dir}")
+            self.index_dir.mkdir(parents=True, exist_ok=True)
+            self.retriever.save(str(self.index_dir))
+            logger.info(f"Index saved to {self.index_dir}")
 
         return {
             "success": True,
             "corpus_hash": self.corpus_hash,
             "total_chunks": len(chunks),
             "ingestion_stats": ingestion_result["stats"],
-            "index_dir": str(settings.index_dir) if save_index else None,
+            "index_dir": str(self.index_dir) if save_index else None,
         }
 
     def load_index(self) -> None:
         """Load index from disk."""
-        settings = get_settings()
-        index_dir = Path(settings.index_dir)
+        if not self.index_dir.exists():
+            raise FileNotFoundError(f"Index directory not found: {self.index_dir}")
 
-        if not index_dir.exists():
-            raise FileNotFoundError(f"Index directory not found: {index_dir}")
-
-        logger.info(f"Loading index from {index_dir}...")
-        self.retriever.load(str(index_dir))
+        logger.info(f"Loading index from {self.index_dir}...")
+        self.retriever.load(str(self.index_dir))
         self._is_loaded = True
         logger.info("Index loaded successfully")
 

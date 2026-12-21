@@ -6,7 +6,16 @@ Provides a cached get_settings() function for use across the application.
 """
 
 from functools import lru_cache
+import os
+from pathlib import Path
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def get_data_root() -> Path:
+    """Resolve the active CiteGuard data root directory dynamically from CITEGUARD_DATA_ROOT."""
+    root = os.getenv("CITEGUARD_DATA_ROOT", "").strip()
+    return Path(root) if root else Path("data")
 
 
 class Settings(BaseSettings):
@@ -45,9 +54,18 @@ class Settings(BaseSettings):
     sample_docs_dir: str = "data/sample_docs"
 
     # Stage 5 API Security
-    admin_api_key: str = "change_me_in_production"
     allowed_origins: str = "http://localhost:8501"
     app_env: str = "development"
+
+    @model_validator(mode="after")
+    def _apply_data_root(self) -> "Settings":
+        import os
+        root = os.getenv("CITEGUARD_DATA_ROOT")
+        if root:
+            self.index_dir = str(Path(root) / "indexes")
+            self.cache_dir = str(Path(root) / "cache")
+            self.sample_docs_dir = str(Path(root) / "sample_docs")
+        return self
 
     def require_groq_key(self) -> str:
         """

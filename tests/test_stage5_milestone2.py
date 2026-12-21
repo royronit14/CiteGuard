@@ -32,6 +32,33 @@ def pipeline_isolation():
 
 
 @pytest.fixture
+def auth_headers(tmp_path, monkeypatch):
+    """Create authenticated test user headers."""
+    test_auth_dir = tmp_path / "auth"
+    test_auth_dir.mkdir(parents=True, exist_ok=True)
+    real_db_path = test_auth_dir / "auth.db"
+    monkeypatch.setattr("app.auth.db.get_auth_db_path", lambda: real_db_path)
+    monkeypatch.setattr("app.auth.service.get_auth_db_path", lambda: real_db_path)
+    monkeypatch.setattr("app.api.dependencies.get_auth_db_path", lambda: real_db_path)
+    monkeypatch.setenv("JWT_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    from app.auth.db import init_auth_db
+    from app.auth.service import AuthService
+    init_auth_db()
+
+    auth_service = AuthService()
+    admin_id = auth_service.bootstrap_platform_admin("admin@citeguard.local", "SecureAdminPassword123!")
+    tenant_id, _, token = auth_service.create_workspace("user@acme.com", "Acme", admin_id)
+    auth_service.register_user(token, "UserPassword12345678!")
+    jwt_token, _, _, _, _ = auth_service.authenticate_user("user@acme.com", "UserPassword12345678!")
+
+    mock_retriever = MagicMock()
+    mock_retriever.is_ready.return_value = True
+    monkeypatch.setattr("app.api.routes.get_tenant_retrieval_service", lambda tid: mock_retriever)
+
+    return {"Authorization": f"Bearer {jwt_token}"}
+
+
+@pytest.fixture
 def client():
     """Create test client."""
     return TestClient(app)
@@ -215,7 +242,7 @@ class TestPipelineIntegration:
         # Should be same instance
         assert p1 is p2, "Pipeline instances should be identical (reused)"
 
-    def test_query_with_mocked_pipeline(self, client, mock_pipeline, sample_query_response):
+    def test_query_with_mocked_pipeline(self, client, mock_pipeline, sample_query_response, auth_headers):
         """Verify query endpoint uses pipeline correctly."""
         from app.api.dependencies import get_pipeline
         from app.main import app
@@ -245,15 +272,16 @@ class TestPipelineIntegration:
         )
 
         mock_pipeline.query.return_value = mock_response
+        mock_retriever = MagicMock()
+        mock_retriever.is_ready.return_value = True
 
-        # Set the pipeline instance directly
-        from app.api.dependencies import set_pipeline_instance
-        set_pipeline_instance(mock_pipeline)
-
-        try:
+        with patch("app.api.routes.get_tenant_retrieval_service", return_value=mock_retriever), \
+             patch("app.api.routes.get_tenant_semantic_cache", return_value=MagicMock()), \
+             patch("app.api.routes.CiteGuardPipeline", return_value=mock_pipeline):
             response = client.post(
                 "/query",
                 json={"query": "Test query", "mode": "hybrid_rerank", "use_cache": False},
+                headers=auth_headers,
             )
 
             assert response.status_code == 200
@@ -271,10 +299,6 @@ class TestPipelineIntegration:
             assert data["cache_hit"] is False
             assert data["pipeline_mode"] == "hybrid_rerank"
 
-        finally:
-            from app.api.dependencies import reset_pipeline
-            reset_pipeline()
-
 
 # ============================================================================
 # Test 5: Error Handling
@@ -283,33 +307,33 @@ class TestPipelineIntegration:
 class TestErrorHandling:
     """Tests for error handling in query endpoint."""
 
-    def test_unavailable_pipeline_returns_503(self, client):
-        """Verify 503 when pipeline is unavailable."""
-        from app.api.dependencies import reset_pipeline
+    def test_unavailable_pipeline_returns_503(self, client, auth_headers):
+        """Verify 503 when tenant retrieval service is unavailable."""
+        mock_retriever = MagicMock()
+        mock_retriever.is_ready.return_value = False
 
-        # Set pipeline to None (unavailable)
-        reset_pipeline()
-        # Force get_pipeline to return None by not setting it
-
-        response = client.post(
-            "/query",
-            json={"query": "Test query"},
-        )
-        assert response.status_code == 503
-
-    def test_internal_error_returns_500_with_sanitized_message(self, client):
-        """Verify 500 response does not expose internal details."""
-        from app.api.dependencies import set_pipeline_instance
-
-        # Create a mock that raises an unexpected error
-        mock_pipeline = MagicMock()
-        mock_pipeline.query.side_effect = RuntimeError("Database connection failed")
-        set_pipeline_instance(mock_pipeline)
-
-        try:
+        with patch("app.api.routes.get_tenant_retrieval_service", return_value=mock_retriever):
             response = client.post(
                 "/query",
                 json={"query": "Test query"},
+                headers=auth_headers,
+            )
+            assert response.status_code == 503
+
+    def test_internal_error_returns_500_with_sanitized_message(self, client, auth_headers):
+        """Verify 500 response does not expose internal details."""
+        mock_pipeline = MagicMock()
+        mock_pipeline.query.side_effect = RuntimeError("Database connection failed")
+        mock_retriever = MagicMock()
+        mock_retriever.is_ready.return_value = True
+
+        with patch("app.api.routes.get_tenant_retrieval_service", return_value=mock_retriever), \
+             patch("app.api.routes.get_tenant_semantic_cache", return_value=MagicMock()), \
+             patch("app.api.routes.CiteGuardPipeline", return_value=mock_pipeline):
+            response = client.post(
+                "/query",
+                json={"query": "Test query"},
+                headers=auth_headers,
             )
             assert response.status_code == 500
 
@@ -319,10 +343,6 @@ class TestErrorHandling:
             assert "detail" in data
             assert "internal error" in data["detail"].lower() or "error occurred" in data["detail"].lower()
 
-        finally:
-            from app.api.dependencies import reset_pipeline
-            reset_pipeline()
-
 
 # ============================================================================
 # Test 6: Abstention Handling
@@ -331,7 +351,7 @@ class TestErrorHandling:
 class TestAbstentionHandling:
     """Tests for abstention behavior in responses."""
 
-    def test_abstention_response_structure(self, client):
+    def test_abstention_response_structure(self, client, auth_headers):
         """Verify abstention responses have correct structure."""
         from app.api.dependencies import get_pipeline
         from app.main import app
@@ -362,6 +382,7 @@ class TestAbstentionHandling:
         response = client.post(
             "/query",
             json={"query": "Unknown question"},
+            headers=auth_headers,
         )
 
         assert response.status_code == 200
@@ -383,7 +404,7 @@ class TestAbstentionHandling:
 class TestNoLiveAPICalls:
     """Tests to verify no live Groq API calls during automated tests."""
 
-    def test_query_endpoint_uses_mocked_pipeline(self, client):
+    def test_query_endpoint_uses_mocked_pipeline(self, client, auth_headers):
         """Verify query endpoint does not make live API calls with mocked pipeline."""
         from app.api.dependencies import set_pipeline_instance
 
@@ -409,6 +430,7 @@ class TestNoLiveAPICalls:
         response = client.post(
             "/query",
             json={"query": "Test", "mode": "hybrid_rerank"},
+            headers=auth_headers,
         )
 
         assert response.status_code == 200
@@ -418,7 +440,7 @@ class TestNoLiveAPICalls:
         from app.api.dependencies import reset_pipeline
         reset_pipeline()
 
-    def test_pipeline_mode_preserved_in_response(self, client):
+    def test_pipeline_mode_preserved_in_response(self, client, auth_headers):
         """Verify pipeline mode is correctly returned in response."""
         from app.api.dependencies import set_pipeline_instance
 
@@ -444,6 +466,7 @@ class TestNoLiveAPICalls:
         response = client.post(
             "/query",
             json={"query": "Test", "mode": "naive"},
+            headers=auth_headers,
         )
 
         assert response.status_code == 200

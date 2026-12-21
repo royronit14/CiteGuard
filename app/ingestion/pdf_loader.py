@@ -42,35 +42,36 @@ def extract_pdf_text(pdf_path: str | Path) -> dict[str, any]:
     try:
         doc = pymupdf.open(pdf_path)
     except Exception as e:
-        raise ValueError(f"Failed to open PDF {pdf_path}: {e}")
+        raise ValueError(f"Failed to open PDF {pdf_path.name}: {e}")
 
-    if doc.page_count == 0:
-        raise ValueError(f"PDF has no pages: {pdf_path}")
+    try:
+        if doc.page_count == 0:
+            raise ValueError(f"PDF has no pages: {pdf_path.name}")
 
-    pages = []
-    total_chars = 0
-    num_pages = doc.page_count
-    filename = pdf_path.name
+        pages = []
+        total_chars = 0
+        num_pages = doc.page_count
+        filename = pdf_path.name
 
-    for page_num in range(num_pages):
-        try:
-            page = doc[page_num]
-            text = page.get_text()
+        for page_num in range(num_pages):
+            try:
+                page = doc[page_num]
+                text = page.get_text()
 
-            # Normalize whitespace: collapse multiple spaces/newlines
-            text = normalize_text(text)
+                # Normalize whitespace: collapse multiple spaces/newlines
+                text = normalize_text(text)
 
-            pages.append(text)
-            total_chars += len(text)
+                pages.append(text)
+                total_chars += len(text)
 
-            if not text.strip():
-                logger.warning(f"Page {page_num + 1} in {filename} appears empty")
+                if not text.strip():
+                    logger.warning(f"Page {page_num + 1} in {filename} appears empty")
 
-        except Exception as e:
-            logger.error(f"Failed to extract page {page_num + 1} from {pdf_path}: {e}")
-            pages.append("")  # Append empty page to maintain indexing
-
-    doc.close()
+            except Exception as e:
+                logger.error(f"Failed to extract page {page_num + 1} from {pdf_path}: {e}")
+                pages.append("")  # Append empty page to maintain indexing
+    finally:
+        doc.close()
 
     return {
         "pages": pages,

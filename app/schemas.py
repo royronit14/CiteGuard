@@ -102,3 +102,49 @@ class UploadResponse(BaseModel):
     message: Optional[str] = Field(None, description="Status message")
     total_chunks: int = Field(0, description="Total chunks created from all documents")
     corpus_updated: bool = Field(False, description="Whether corpus was updated")
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class RegisterRequest(BaseModel):
+    token: str
+    password: str = Field(..., min_length=15, max_length=128)
+
+
+class WorkspaceCreateRequest(BaseModel):
+    admin_email: str
+    workspace_name: str
+
+
+class InviteRequest(BaseModel):
+    email: str
+
+
+class SignupRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=15, max_length=128)
+    workspace_name: Optional[str] = Field(None, max_length=100)
+
+
+class DocumentInfo(BaseModel):
+    filename: str
+    size_bytes: int
+    indexed: bool = True
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentInfo] = Field(default_factory=list)
+    total_documents: int = 0
+    total_chunks: int = 0
+    corpus_hash: Optional[str] = None
+
+
+class DeleteDocumentResponse(BaseModel):
+    success: bool
+    filename: str
+    message: str
+    remaining_documents: int
+    total_chunks: int

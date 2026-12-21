@@ -39,11 +39,28 @@ logger = logging.getLogger(__name__)
 
 
 @pytest.fixture
-def sample_pdfs():
-    """Get paths to sample PDFs."""
+def sample_pdfs(tmp_path_factory):
+    """Get paths to sample PDFs (falls back to data/sample_docs or synthetic PDFs when CITEGUARD_DATA_ROOT is isolated)."""
     settings = get_settings()
     sample_dir = Path(settings.sample_docs_dir)
     pdfs = list(sample_dir.glob("*.pdf"))
+    if len(pdfs) < 2:
+        repo_samples = Path(__file__).resolve().parents[1] / "data" / "sample_docs"
+        pdfs = list(repo_samples.glob("*.pdf"))
+    if len(pdfs) < 2:
+        import pymupdf
+        tmp_dir = tmp_path_factory.mktemp("sample_pdfs")
+        for idx, text in enumerate([
+            "ACME Cloud SLA Policy: Monthly uptime guarantee is 99.95% with 15-minute P1 response.",
+            "GDPR Data Processing Addendum: Personal data must be encrypted at rest and retained 30 days.",
+        ], start=1):
+            p = tmp_dir / f"sample_{idx}.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page()
+            page.insert_text((50, 50), text)
+            doc.save(str(p))
+            doc.close()
+        pdfs = list(tmp_dir.glob("*.pdf"))
     assert len(pdfs) >= 2, f"Expected at least 2 sample PDFs, found {len(pdfs)}"
     return pdfs
 

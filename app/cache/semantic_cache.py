@@ -18,7 +18,7 @@ import faiss
 import numpy as np
 from fastembed import TextEmbedding
 
-from app.config import get_settings
+from app.config import get_data_root, get_settings
 from app.schemas import CitedResponse
 
 logger = logging.getLogger(__name__)
@@ -27,31 +27,33 @@ logger = logging.getLogger(__name__)
 class SemanticCache:
     """Semantic cache using FAISS for query similarity + SQLite for persistence."""
 
-    def __init__(self, cache_dir: str = "data/cache", embedding_model: Optional[str] = None):
+    def __init__(self, cache_dir: Optional[str] = None, embedding_model: Optional[str] = None, db_path: Optional[str | Path] = None):
         """
         Initialize semantic cache.
 
         Args:
-            cache_dir: Directory for cache database
+            cache_dir: Directory for cache database (defaults to data_root/cache)
             embedding_model: FastEmbed model (default from config)
+            db_path: Explicit database file path
         """
-        self.cache_dir = Path(cache_dir)
+        self.cache_dir = Path(cache_dir) if cache_dir else (get_data_root() / "cache")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
         settings = get_settings()
         self.embedding_model = embedding_model or settings.embedding_model
         self.cache_similarity_threshold = settings.semantic_cache_threshold
 
-        # Initialize embedder
-        logger.info(f"Initializing FastEmbed: {self.embedding_model}")
+        logger.info(f"Initializing FastEmbed for SemanticCache: {self.embedding_model}")
         self.embedder = TextEmbedding(model=self.embedding_model)
 
-        # FAISS index (in-memory, rebuilt from DB on startup)
         self.faiss_index = None
-        self.query_embeddings = []  # List of (query_id, embedding)
+        self.query_embeddings = []
 
-        # SQLite database
-        self.db_path = self.cache_dir / "semantic_cache.db"
+        if db_path:
+            self.db_path = Path(db_path)
+        else:
+            self.db_path = self.cache_dir / "semantic_cache.db"
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
         self._rebuild_faiss_index()
 
@@ -187,7 +189,7 @@ class SemanticCache:
 
         # Log miss info when similarity is below threshold
         if best_match is None:
-            lookup_ms = (time.time() - start_time) * 1000
+            lookup_ms = max(0.01, (time.perf_counter() - start_time) * 1000)
             logger.info(
                 f"Cache miss (best_sim={best_similarity:.4f} < threshold={self.cache_similarity_threshold:.2f})"
             )

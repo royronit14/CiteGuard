@@ -25,6 +25,8 @@ build/
 data/indexes/
 data/cache/
 data/uploads/
+data/backups/
+backups/
 
 # OS/IDE clutter
 .DS_Store
@@ -35,5 +37,11 @@ Thumbs.db
 *~
 
 
-# Streamlit secrets
-.streamlit/secrets.toml
+# Runtime audit logs
+data/audit/
+
+# Local system test artifacts
+.system-test-runs/
+
+# Generated benchmark reports
+evals/reports/

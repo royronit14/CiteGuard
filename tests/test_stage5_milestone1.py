@@ -193,10 +193,10 @@ class TestAdditionalEndpoints:
         return TestClient(app)
 
     def test_healthz_endpoint(self, client):
-        """Verify GET /healthz returns 200 ok."""
+        """Verify GET /healthz returns 200 alive."""
         response = client.get("/healthz")
         assert response.status_code == 200
-        assert response.json() == {"status": "ok"}
+        assert response.json() == {"status": "alive"}
 
     def test_readyz_endpoint(self, client):
         """Verify GET /readyz returns 200 or 503 based on pipeline readiness."""
@@ -204,14 +204,78 @@ class TestAdditionalEndpoints:
         # Either ready (200) or not ready (503) depending on global pipeline state
         assert response.status_code in [200, 503]
 
-    def test_cache_stats_endpoint(self, client):
+    def test_cache_stats_endpoint(self, client, tmp_path, monkeypatch):
         """Verify GET /cache/stats returns cache statistics."""
-        response = client.get("/cache/stats")
+        test_auth_dir = tmp_path / "auth"
+        test_auth_dir.mkdir(parents=True, exist_ok=True)
+        real_db_path = test_auth_dir / "auth.db"
+        monkeypatch.setattr("app.auth.db.get_auth_db_path", lambda: real_db_path)
+        monkeypatch.setattr("app.auth.service.get_auth_db_path", lambda: real_db_path)
+        monkeypatch.setattr("app.api.dependencies.get_auth_db_path", lambda: real_db_path)
+        monkeypatch.setenv("JWT_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        from app.auth.db import init_auth_db
+        from app.auth.service import AuthService
+        init_auth_db()
+        auth_service = AuthService()
+        admin_id = auth_service.bootstrap_platform_admin("admin@citeguard.local", "SecureAdminPassword123!")
+        _, _, token = auth_service.create_workspace("admin@acme.com", "Acme", admin_id)
+        auth_service.register_user(token, "AdminPassword12345678!")
+        jwt_token, _, _, _, _ = auth_service.authenticate_user("admin@acme.com", "AdminPassword12345678!")
+
+        response = client.get("/cache/stats", headers={"Authorization": f"Bearer {jwt_token}"})
         assert response.status_code == 200
         data = response.json()
-        assert "total_entries" in data
+        assert "tenant_id" in data
 
     def test_cache_clear_requires_auth(self, client):
         """Verify POST /cache/clear requires admin key."""
         response = client.post("/cache/clear")
         assert response.status_code in [401, 501]
+
+
+class TestProductionStartupValidation:
+    """Tests for production startup fail-fast validation of JWT_SECRET_KEY."""
+
+    def test_production_startup_fails_without_jwt_secret(self, monkeypatch):
+        """Verify create_app() raises ValueError in production mode when JWT_SECRET_KEY is missing."""
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+        from app.config import get_settings
+        get_settings.cache_clear()
+
+        from app.main import create_app
+        with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+            create_app()
+
+    def test_production_startup_fails_with_short_jwt_secret(self, monkeypatch):
+        """Verify create_app() raises ValueError in production mode when JWT_SECRET_KEY is too short (<32 chars)."""
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("JWT_SECRET_KEY", "tooshortsecret")
+        from app.config import get_settings
+        get_settings.cache_clear()
+
+        from app.main import create_app
+        with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+            create_app()
+
+    def test_production_startup_fails_with_insecure_placeholder(self, monkeypatch):
+        """Verify create_app() raises ValueError in production mode when JWT_SECRET_KEY is a known insecure placeholder."""
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("JWT_SECRET_KEY", "change_me")
+        from app.config import get_settings
+        get_settings.cache_clear()
+
+        from app.main import create_app
+        with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+            create_app()
+
+    def test_production_startup_succeeds_with_valid_secret(self, monkeypatch):
+        """Verify create_app() succeeds in production mode when JWT_SECRET_KEY is valid (>=32 chars)."""
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("JWT_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        from app.config import get_settings
+        get_settings.cache_clear()
+
+        from app.main import create_app
+        app_instance = create_app()
+        assert app_instance is not None
