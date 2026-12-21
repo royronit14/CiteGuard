@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://cite-guard-theta.vercel.app"><b>Live Demo →</b></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Next.js-App%20Router-000000?style=flat-square&logo=next.js&logoColor=white" alt="Next.js">
   <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
@@ -39,7 +43,7 @@ Standard RAG prototypes often hallucinate claims, cite the wrong page, or re-run
 
 ```mermaid
 flowchart TD
-    UI["Next.js Frontend (Vercel)"] --> API["FastAPI Backend (Render)"]
+    UI["Next.js Frontend (Vercel)"] --> API["FastAPI Backend (Railway)"]
     API --> AUTH["Auth & Session Store (SQLite + JWT + Argon2)"]
     API --> CACHE["Tenant Semantic Cache (FAISS + SQLite)"]
     API --> PIPE["CiteGuard Pipeline"]
@@ -139,12 +143,12 @@ docker compose up --build -d
 
 ---
 
-## Deployment (Render + Vercel)
+## Deployment (Railway + Vercel)
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the complete guide.
-
-- **Backend (Render):** Blueprint in `render.yaml` with persistent disk mounted at `/var/data` (`CITEGUARD_DATA_ROOT=/var/data`). Set `GROQ_API_KEY` and exact `ALLOWED_ORIGINS`.
-- **Frontend (Vercel):** Set root directory to `frontend/` and configure `NEXT_PUBLIC_API_URL` to your Render backend URL.
+- **Live Demo:** [https://cite-guard-theta.vercel.app](https://cite-guard-theta.vercel.app)
+- **Backend (Railway):** Deployed via `Dockerfile` with a persistent volume mounted at `/var/data` (`CITEGUARD_DATA_ROOT=/var/data`). Set `GROQ_API_KEY`, `JWT_SECRET_KEY`, and exact `ALLOWED_ORIGINS`.
+- **Frontend (Vercel):** Set root directory to `frontend/` and configure `NEXT_PUBLIC_API_URL` to your backend URL.
+- **Alternative (Render):** Blueprint also included in `render.yaml` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ---
 
