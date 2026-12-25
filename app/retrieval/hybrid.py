@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from app.config import get_settings
 from app.schemas import DocumentChunk
 from app.retrieval.dense import DenseRetriever
 from app.retrieval.sparse import SparseRetriever
@@ -98,8 +99,8 @@ class HybridRetriever:
         fused_results = self._reciprocal_rank_fusion(dense_results, sparse_results)
         logger.debug(f"After RRF: {len(fused_results)} unique candidates")
 
-        # Reranking (optional)
-        if use_reranker:
+        # Reranking (optional; disabled globally when ENABLE_RERANKER=false)
+        if use_reranker and get_settings().enable_reranker:
             reranked = self._rerank(query, fused_results, top_k_final)
             logger.debug(f"After reranking: {len(reranked)} final results")
             return reranked

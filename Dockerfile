@@ -22,7 +22,9 @@ COPY --from=builder /install /usr/local
 COPY . /app
 
 ENV HF_HOME=/app/data/.cache/huggingface \
-    FASTEMBED_CACHE_PATH=/app/data/.cache/fastembed
+    FASTEMBED_CACHE_PATH=/app/data/.cache/fastembed \
+    MALLOC_ARENA_MAX=2 \
+    OMP_NUM_THREADS=1
 
 # Create non-root user
 RUN useradd -m -u 1000 citeguard && \

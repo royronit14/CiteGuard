@@ -37,10 +37,15 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     groq_judge_model: str = "openai/gpt-oss-120b"
 
-    # Local ONNX Embeddings (FastEmbed)
+    # Embeddings ("local" = FastEmbed ONNX, "gemini" = Google Gemini REST API)
+    embedding_provider: str = "local"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    gemini_api_key: str = ""
+    gemini_embedding_model: str = "gemini-embedding-001"
+    gemini_embedding_dim: int = 768
 
     # Retrieval & Semantic Cache
+    enable_reranker: bool = True
     semantic_cache_threshold: float = 0.85
     top_k_dense: int = 10
     top_k_sparse: int = 10
