@@ -2,6 +2,7 @@
 
 import logging
 import threading
+import time
 from typing import Iterable, Iterator, Optional
 
 import httpx
@@ -14,7 +15,9 @@ logger = logging.getLogger(__name__)
 _lock = threading.Lock()
 _embedders: dict[tuple[str, str, int], object] = {}
 
-_GEMINI_BATCH_SIZE = 50
+_GEMINI_BATCH_SIZE = 100
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+_MAX_RETRIES = 5
 
 
 class GeminiEmbedder:
@@ -25,7 +28,7 @@ class GeminiEmbedder:
         api_key: str,
         model: str = "gemini-embedding-001",
         output_dimensionality: int = 768,
-        timeout: float = 30.0,
+        timeout: float = 60.0,
     ):
         if not api_key:
             raise ValueError(
@@ -63,12 +66,26 @@ class GeminiEmbedder:
                     for text in batch
                 ]
             }
-            response = self._client.post(self.url, headers=headers, json=payload)
-            if response.status_code != 200:
-                raise RuntimeError(
-                    f"Gemini embedding request failed ({response.status_code}): "
-                    f"{response.text[:300]}"
+            response = None
+            for attempt in range(_MAX_RETRIES + 1):
+                response = self._client.post(self.url, headers=headers, json=payload)
+                if response.status_code == 200:
+                    break
+                if response.status_code not in _RETRYABLE_STATUS_CODES or attempt == _MAX_RETRIES:
+                    raise RuntimeError(
+                        f"Gemini embedding request failed ({response.status_code}): "
+                        f"{response.text[:300]}"
+                    )
+                retry_after = response.headers.get("retry-after")
+                try:
+                    delay = float(retry_after) if retry_after else min(2.0 ** attempt, 30.0)
+                except ValueError:
+                    delay = min(2.0 ** attempt, 30.0)
+                logger.warning(
+                    f"Gemini embedding returned {response.status_code}; "
+                    f"retrying batch in {delay:.1f}s (attempt {attempt + 1}/{_MAX_RETRIES})"
                 )
+                time.sleep(delay)
             data = response.json()
             embeddings = data.get("embeddings", [])
             if len(embeddings) != len(batch):
