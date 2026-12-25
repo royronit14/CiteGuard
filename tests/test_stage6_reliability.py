@@ -84,8 +84,10 @@ def test_security_audit_event_and_persistent_sink(tmp_path):
     handler.close()
 
 
-def test_groq_transient_retry_logic():
+def test_groq_transient_retry_logic(monkeypatch):
     """Verify GroundedGenerator retry logic retries transient 429/5xx errors and succeeds on subsequent attempt."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "groq_api_key", "mock-key-for-offline-test")
     call_counts = {"count": 0}
 
     def mock_invoke(*args, **kwargs):
@@ -112,8 +114,10 @@ def test_groq_transient_retry_logic():
         assert call_counts["count"] == 3
 
 
-def test_groq_permanent_error_no_retry():
+def test_groq_permanent_error_no_retry(monkeypatch):
     """Verify permanent errors (like 401 Unauthorized) are not retried."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "groq_api_key", "mock-key-for-offline-test")
     call_counts = {"count": 0}
 
     def mock_invoke_perm(*args, **kwargs):
