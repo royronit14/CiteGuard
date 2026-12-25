@@ -11,9 +11,8 @@ from pathlib import Path
 from typing import Optional
 
 import faiss
-from fastembed import TextEmbedding
-
 from app.config import get_settings
+from app.embeddings import get_shared_embedder
 from app.schemas import DocumentChunk
 
 logger = logging.getLogger(__name__)
@@ -31,9 +30,7 @@ class DenseRetriever:
         """
         settings = get_settings()
         self.embedding_model = embedding_model or settings.embedding_model
-
-        logger.info(f"Loading FastEmbed model: {self.embedding_model}")
-        self.embedder = TextEmbedding(model=self.embedding_model)
+        self.embedder = get_shared_embedder(self.embedding_model)
 
         self.index = None
         self.embeddings_array = None

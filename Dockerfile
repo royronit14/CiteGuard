@@ -21,10 +21,14 @@ COPY --from=builder /install /usr/local
 # Copy application source code
 COPY . /app
 
+ENV HF_HOME=/app/data/.cache/huggingface \
+    FASTEMBED_CACHE_PATH=/app/data/.cache/fastembed
+
 # Create non-root user
-RUN useradd -u 1000 citeguard && \
-    mkdir -p /app/data/indexes /app/data/cache /app/data/uploads /app/data/sample_docs && \
-    chown -R citeguard:citeguard /app
+RUN useradd -m -u 1000 citeguard && \
+    mkdir -p /app/data/indexes /app/data/cache /app/data/uploads /app/data/sample_docs \
+             /app/data/.cache/huggingface /app/data/.cache/fastembed && \
+    chown -R citeguard:citeguard /app /home/citeguard
 
 USER citeguard
 

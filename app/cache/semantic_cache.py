@@ -16,9 +16,8 @@ from typing import Optional
 
 import faiss
 import numpy as np
-from fastembed import TextEmbedding
-
 from app.config import get_data_root, get_settings
+from app.embeddings import get_shared_embedder
 from app.schemas import CitedResponse
 
 logger = logging.getLogger(__name__)
@@ -42,9 +41,7 @@ class SemanticCache:
         settings = get_settings()
         self.embedding_model = embedding_model or settings.embedding_model
         self.cache_similarity_threshold = settings.semantic_cache_threshold
-
-        logger.info(f"Initializing FastEmbed for SemanticCache: {self.embedding_model}")
-        self.embedder = TextEmbedding(model=self.embedding_model)
+        self.embedder = get_shared_embedder(self.embedding_model)
 
         self.faiss_index = None
         self.query_embeddings = []
